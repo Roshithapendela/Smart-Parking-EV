@@ -9,12 +9,23 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(smart_parking_trees
     src/BTree.cpp
     src/BPlusTree.cpp
+    src/ParkingService.cpp
+    src/ReservationService.cpp
+    src/ChargingService.cpp
 )
 
 target_include_directories(smart_parking_trees
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+# Persistence is optional until SQLite development headers and libraries are installed.
+find_package(SQLite3 QUIET)
+if(SQLite3_FOUND)
+    add_library(smart_parking_database src/Database.cpp)
+    target_include_directories(smart_parking_database PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_link_libraries(smart_parking_database PUBLIC SQLite::SQLite3)
+endif()
 
 add_executable(smart_parking_dsa_engine src/main.cpp)
 target_link_libraries(smart_parking_dsa_engine PRIVATE smart_parking_trees)
@@ -35,6 +46,16 @@ if(BUILD_TESTING)
     add_executable(bplustree_test tests/bplustree_test.cpp)
     target_link_libraries(bplustree_test PRIVATE smart_parking_trees)
 
+    add_executable(parking_service_test tests/parking_service_test.cpp)
+    target_link_libraries(parking_service_test PRIVATE smart_parking_trees)
+    add_executable(reservation_service_test tests/reservation_service_test.cpp)
+    target_link_libraries(reservation_service_test PRIVATE smart_parking_trees)
+    add_executable(charging_service_test tests/charging_service_test.cpp)
+    target_link_libraries(charging_service_test PRIVATE smart_parking_trees)
+
     add_test(NAME btree_test COMMAND btree_test)
     add_test(NAME bplustree_test COMMAND bplustree_test)
+    add_test(NAME parking_service_test COMMAND parking_service_test)
+    add_test(NAME reservation_service_test COMMAND reservation_service_test)
+    add_test(NAME charging_service_test COMMAND charging_service_test)
 endif()

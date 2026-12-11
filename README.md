@@ -36,6 +36,23 @@ smart-parking-ev/
 ├── .gitignore
 ├── docs/
 │   └── project-overview.md
+├── frontend/                 # Planned React dashboard
+│   └── src/
+│       ├── components/
+│       ├── pages/
+│       ├── services/
+│       ├── hooks/
+│       ├── assets/
+│       └── styles/
+├── backend/                  # Planned Node.js / Express API
+│   └── src/
+│       ├── config/
+│       ├── controllers/
+│       ├── routes/
+│       ├── services/
+│       ├── models/
+│       ├── middleware/
+│       └── utils/
 └── dsa-engine/
     ├── CMakeLists.txt
     ├── include/

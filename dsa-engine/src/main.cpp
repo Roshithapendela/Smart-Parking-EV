@@ -3,6 +3,7 @@
 
 #include "BPlusTree.hpp"
 #include "BTree.hpp"
+#include "ParkingService.hpp"
 
 int main() {
     std::cout << "================================\n";
@@ -36,6 +37,17 @@ int main() {
     for (const std::string& slotId : availabilityIndex.range_query(
              "AVAILABLE|1|0000|", "AVAILABLE|1|9999|~")) {
         std::cout << slotId << ' ';
+    }
+    std::cout << "\n";
+
+    smart_parking::ParkingService parking;
+    parking.add({"P1-A-010", true, false, 1, 2000});
+    parking.add({"P1-A-020", true, true, 1, 2500});
+    parking.add({"P2-B-010", true, true, 2, 3000});
+    parking.add({"P2-B-020", false, false, 2, 2000});
+    std::cout << "Available floor-1 slots up to 2500 cents/hour: ";
+    for (const auto& slot : parking.search(true, 1, 0, 2500)) {
+        std::cout << slot.id << ' ';
     }
     std::cout << "\n";
 

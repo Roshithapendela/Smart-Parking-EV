@@ -1,0 +1,31 @@
+import { app } from "./app.js";
+import { environment } from "./config/environment.js";
+import { closeDatabasePool } from "./config/database.js";
+
+const server = app.listen(environment.port, () => {
+  console.log(`Smart Parking API listening on port ${environment.port}`);
+});
+
+server.on("error", (error) => {
+  console.error("Could not start the API server:", error.message);
+  process.exitCode = 1;
+});
+
+function shutdown(signal) {
+  console.log(`${signal} received; stopping API server`);
+  server.close(async (error) => {
+    try {
+      await closeDatabasePool();
+    } catch (closeError) {
+      console.error("Could not close database connections:", closeError.message);
+      process.exitCode = 1;
+    }
+    if (error) {
+      console.error("Could not stop the API server:", error.message);
+      process.exitCode = 1;
+    }
+  });
+}
+
+process.once("SIGINT", () => shutdown("SIGINT"));
+process.once("SIGTERM", () => shutdown("SIGTERM"));
