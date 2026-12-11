@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.16)
 
 project(SmartParkingDsaEngine VERSION 0.1.0 LANGUAGES CXX)
 
+find_package(Threads REQUIRED)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -12,12 +14,14 @@ add_library(smart_parking_trees
     src/ParkingService.cpp
     src/ReservationService.cpp
     src/ChargingService.cpp
+    src/ParkingApplication.cpp
 )
 
 target_include_directories(smart_parking_trees
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+target_link_libraries(smart_parking_trees PUBLIC Threads::Threads)
 
 # Persistence is optional until SQLite development headers and libraries are installed.
 find_package(SQLite3 QUIET)
@@ -52,10 +56,13 @@ if(BUILD_TESTING)
     target_link_libraries(reservation_service_test PRIVATE smart_parking_trees)
     add_executable(charging_service_test tests/charging_service_test.cpp)
     target_link_libraries(charging_service_test PRIVATE smart_parking_trees)
+    add_executable(parking_application_test tests/parking_application_test.cpp)
+    target_link_libraries(parking_application_test PRIVATE smart_parking_trees)
 
     add_test(NAME btree_test COMMAND btree_test)
     add_test(NAME bplustree_test COMMAND bplustree_test)
     add_test(NAME parking_service_test COMMAND parking_service_test)
     add_test(NAME reservation_service_test COMMAND reservation_service_test)
     add_test(NAME charging_service_test COMMAND charging_service_test)
+    add_test(NAME parking_application_test COMMAND parking_application_test)
 endif()

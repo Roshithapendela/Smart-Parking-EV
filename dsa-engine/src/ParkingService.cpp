@@ -42,6 +42,8 @@ void ParkingService::commit(std::unordered_map<std::string, ParkingSlot> records
 }
 
 void ParkingService::validate(const ParkingSlot& slot) {
+    if (slot.under_maintenance && slot.is_available)
+        throw std::invalid_argument("a slot under maintenance cannot be available");
     if (slot.id.empty() || slot.floor < 0 || slot.hourly_rate_cents < 0)
         throw std::invalid_argument("slot ID must be nonempty; floor and rate must be nonnegative");
 }
@@ -55,6 +57,7 @@ std::string ParkingService::key(const ParkingSlot& slot) {
 }
 
 bool ParkingService::add(const ParkingSlot& slot) {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     validate(slot);
     if (find(slot.id)) return false;
     if (!indexes_consistent() || records_.count(slot.id) || availability_->search(key(slot)))
@@ -66,6 +69,7 @@ bool ParkingService::add(const ParkingSlot& slot) {
 }
 
 std::optional<ParkingSlot> ParkingService::find(const std::string& id) const {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     const bool indexed = ids_->search(id);
     auto record = records_.find(id);
     if (indexed != (record != records_.end()))
@@ -75,9 +79,16 @@ std::optional<ParkingSlot> ParkingService::find(const std::string& id) const {
 }
 
 bool ParkingService::update(const ParkingSlot& slot) {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     validate(slot);
     auto existing = find(slot.id);
     if (!existing) return false;
+    if (slot.under_maintenance && !existing->under_maintenance) {
+        if (!existing->is_available) return false;
+        for (const auto& entry : bookings_) {
+            if (entry.second.parking_slot_id == slot.id && entry.second.status == BookingStatus::active) return false;
+        }
+    }
     if (!indexes_consistent()) throw std::logic_error("parking indexes are inconsistent");
     auto records = records_;
     records.at(slot.id) = slot;
@@ -86,6 +97,7 @@ bool ParkingService::update(const ParkingSlot& slot) {
 }
 
 bool ParkingService::set_availability(const std::string& id, bool available) {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     auto slot = find(id);
     if (!slot) return false;
     slot->is_available = available;
@@ -93,9 +105,13 @@ bool ParkingService::set_availability(const std::string& id, bool available) {
 }
 
 bool ParkingService::remove(const std::string& id) {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     auto slot = find(id);
     if (!slot) return false;
     if (!indexes_consistent()) throw std::logic_error("parking indexes are inconsistent");
+    for (const auto& entry : bookings_) {
+        if (entry.second.parking_slot_id == id) return false;
+    }
     auto records = records_;
     records.erase(id);
     commit(std::move(records));
@@ -103,12 +119,14 @@ bool ParkingService::remove(const std::string& id) {
 }
 
 std::vector<ParkingSlot> ParkingService::list() const {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     std::vector<ParkingSlot> result;
     for (const auto& id : ids_->traverse()) result.push_back(find(id).value());
     return result;
 }
 
 bool ParkingService::indexes_consistent() const {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     const auto indexed_ids = ids_->traverse();
     if (indexed_ids.size() != records_.size()) return false;
     for (const auto& id : indexed_ids) {
@@ -127,11 +145,24 @@ bool ParkingService::indexes_consistent() const {
 
 std::vector<ParkingSlot> ParkingService::search(std::optional<bool> available,
         std::optional<int> floor, std::optional<int> min_rate, std::optional<int> max_rate) const {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     if ((floor && *floor < 0) || (min_rate && *min_rate < 0) ||
         (max_rate && *max_rate < 0) || (min_rate && max_rate && *min_rate > *max_rate))
         throw std::invalid_argument("invalid floor or rate range");
-    const std::string prefix = available ? (*available ? "1" : "0") : "";
-    const auto ids = availability_->range_query(prefix, prefix.empty() ? "2" : prefix + "}");
+    std::string prefix = available ? (*available ? "1|" : "0|") : "";
+    if (available && floor) {
+        std::ostringstream floor_prefix;
+        floor_prefix << prefix << std::setw(10) << std::setfill('0') << *floor << '|';
+        prefix = floor_prefix.str();
+    }
+    // The successor of the final '|' bounds every key with this prefix,
+    // regardless of the bytes in the slot ID.
+    std::string upper = "2";
+    if (!prefix.empty()) {
+        upper = prefix;
+        ++upper.back();
+    }
+    const auto ids = availability_->range_query(prefix, upper);
     std::vector<ParkingSlot> result;
     for (const auto& id : ids) {
         const auto slot = find(id);

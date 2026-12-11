@@ -2,6 +2,8 @@
 
 #include <cassert>
 #include <stdexcept>
+#include <set>
+#include <string>
 
 using namespace smart_parking;
 
@@ -42,4 +44,27 @@ int main() {
     rejected = false;
     try { service.add({"", true, false, 0, 0}); } catch (const std::invalid_argument&) { rejected = true; }
     assert(rejected);
+
+    // Exercise index splits and removals across multiple floors and rates.
+    ParkingService larger;
+    for (int i = 0; i < 40; ++i) {
+        assert(larger.add({"slot-" + std::to_string(i), i % 2 == 0, false, i % 4, i * 10}));
+    }
+    assert(larger.indexes_consistent());
+    std::set<std::string> expected;
+    for (int i = 0; i < 40; ++i) {
+        if (i % 4 == 0 && i * 10 >= 100 && i * 10 <= 300) expected.insert("slot-" + std::to_string(i));
+    }
+    std::set<std::string> actual;
+    for (const auto& slot : larger.search(true, 0, 100, 300)) actual.insert(slot.id);
+    assert(actual == expected);
+    for (int i = 0; i < 40; ++i) {
+        const auto id = "slot-" + std::to_string(i);
+        if (i % 2 == 0) assert(larger.remove(id));
+        else assert(larger.update({id, true, true, 8, 500}));
+        assert(larger.indexes_consistent());
+    }
+    assert(larger.list().size() == 20);
+    assert(larger.search(true, 8, 500, 500).size() == 20);
+    assert(larger.search(false).empty());
 }

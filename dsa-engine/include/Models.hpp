@@ -11,6 +11,7 @@ struct ParkingSlot {
     bool supports_ev_charging{false};
     int floor{0};
     int hourly_rate_cents{0};
+    bool under_maintenance{false};
 };
 
 /** A charger installed at, or associated with, a parking slot. */

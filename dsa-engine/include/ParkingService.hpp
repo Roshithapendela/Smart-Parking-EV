@@ -6,6 +6,7 @@
 
 #include <optional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -29,6 +30,9 @@ public:
                                     std::optional<int> max_rate = std::nullopt) const;
 
 private:
+    friend class ReservationService;
+    mutable std::recursive_mutex mutex_;
+    std::unordered_map<std::string, Booking> bookings_;
     std::unique_ptr<BTree> ids_;
     std::unique_ptr<BPlusTree> availability_;
     std::unordered_map<std::string, ParkingSlot> records_;
