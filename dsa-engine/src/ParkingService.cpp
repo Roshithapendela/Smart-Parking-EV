@@ -1,4 +1,5 @@
 #include "ParkingService.hpp"
+#include "InputValidation.hpp"
 
 #include <iomanip>
 #include <sstream>
@@ -42,6 +43,7 @@ void ParkingService::commit(std::unordered_map<std::string, ParkingSlot> records
 }
 
 void ParkingService::validate(const ParkingSlot& slot) {
+    require_id(slot.id);
     if (slot.under_maintenance && slot.is_available)
         throw std::invalid_argument("a slot under maintenance cannot be available");
     if (slot.id.empty() || slot.floor < 0 || slot.hourly_rate_cents < 0)
@@ -69,6 +71,7 @@ bool ParkingService::add(const ParkingSlot& slot) {
 }
 
 std::optional<ParkingSlot> ParkingService::find(const std::string& id) const {
+    require_id(id);
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     const bool indexed = ids_->search(id);
     auto record = records_.find(id);

@@ -1,4 +1,5 @@
 #include "ParkingApplication.hpp"
+#include "InputValidation.hpp"
 #include <stdexcept>
 #include <cmath>
 #include <limits>
@@ -45,6 +46,7 @@ bool ParkingApplication::set_maintenance(const std::string& id, bool enabled) {
 }
 
 bool ParkingApplication::create_reservation(const Booking& booking) {
+    require_new_booking(booking);
     std::lock_guard<std::mutex> lock(mutex_);
     for (const auto& entry : sessions_) {
         const auto& s = entry.second;
@@ -75,9 +77,38 @@ bool ParkingApplication::indexes_consistent() const {
     return parking_.indexes_consistent();
 }
 
+std::vector<ParkingSlot> ParkingApplication::slots() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return parking_.list();
+}
+
+std::vector<Charger> ParkingApplication::chargers() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return charging_.list();
+}
+
+std::vector<Booking> ParkingApplication::bookings() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<Booking> result;
+    for (const auto& slot : parking_.list()) {
+        auto rows = reservations_.for_slot(slot.id);
+        result.insert(result.end(), rows.begin(), rows.end());
+    }
+    return result;
+}
+
+std::vector<ChargingSession> ParkingApplication::sessions() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<ChargingSession> result;
+    for (const auto& entry : sessions_) result.push_back(entry.second);
+    return result;
+}
+
 static long long duration_seconds(const ChargingRequest& request) {
-    if (request.id.empty() || request.customer_id.empty() || request.connector.empty() ||
-        request.energy_kwh <= 0)
+    require_id(request.id);
+    require_id(request.customer_id);
+    require_connector(request.connector);
+    if (request.energy_kwh <= 0)
         throw std::invalid_argument("invalid charging request");
     // Immediate session: vehicle draw is capped at the requested power.
     const double seconds = std::ceil(ChargingService::charging_duration(request.energy_kwh, request.power_kw) * 3600);
@@ -127,6 +158,7 @@ bool ParkingApplication::enqueue(const ChargingRequest& request) {
 }
 
 bool ParkingApplication::cancel_waiting(const std::string& id) {
+    require_id(id);
     std::lock_guard<std::mutex> lock(mutex_);
     auto it = std::find_if(waiting_.begin(), waiting_.end(), [&](const auto& r) { return r.id == id; });
     if (it == waiting_.end()) return false;
@@ -160,6 +192,7 @@ std::size_t ParkingApplication::process_waiting(long long now) {
 }
 
 std::optional<ChargingSession> ParkingApplication::session(const std::string& id) const {
+    require_id(id);
     std::lock_guard<std::mutex> lock(mutex_);
     const auto it = sessions_.find(id);
     if (it == sessions_.end()) return std::nullopt;
@@ -167,6 +200,7 @@ std::optional<ChargingSession> ParkingApplication::session(const std::string& id
 }
 
 bool ParkingApplication::release(const std::string& id, BookingStatus outcome) {
+    require_id(id);
     if (outcome != BookingStatus::completed && outcome != BookingStatus::cancelled)
         throw std::invalid_argument("invalid charging release status");
     std::lock_guard<std::mutex> lock(mutex_);

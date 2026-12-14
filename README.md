@@ -1,101 +1,55 @@
 # Smart Parking & EV Charging Allocation System
 
-A C++ data-structures engine for a future smart-parking application. The project will manage parking slots, reservations, and EV charging allocation using custom B-Tree and B+ Tree indexes.
+The React dashboard manages parking, reservations and EV charging through Express and a persistent C++17 worker. PostgreSQL stores the command history used to restore the facility after a restart.
 
-## Problem statement
+## Run the application
 
-Parking facilities need fast, reliable ways to locate slots, track availability, and allocate limited EV chargers. Linear scans become less practical as the number of slots and requests grows.
-
-## Project objectives
-
-- Manage uniquely identified parking slots.
-- Find available slots efficiently, including ordered and range-based searches.
-- Support reservations and EV charging allocation in later milestones.
-- Compare custom tree indexes with linear-search baselines.
-
-## Why B-Tree and B+ Tree?
-
-- **B-Tree** will be the primary index for unique parking-slot IDs. Its balanced, multiway structure is appropriate for efficient lookup, insertion, and deletion.
-- **B+ Tree** will maintain ordered availability information. Leaf nodes are linked, making ordered scans and range queries efficient.
-
-Both structures will be implemented from scratch as a learning-focused part of this project; they are currently declarations only.
-
-## Technology stack
-
-- DSA engine: C++17 and CMake
-- Future backend: Node.js and Express.js
-- Future frontend: React.js
-- Future storage: SQLite
-- Version control: Git and GitHub
-
-## Project structure
-
-```text
-smart-parking-ev/
-├── README.md
-├── .gitignore
-├── docs/
-│   └── project-overview.md
-├── frontend/                 # Planned React dashboard
-│   └── src/
-│       ├── components/
-│       ├── pages/
-│       ├── services/
-│       ├── hooks/
-│       ├── assets/
-│       └── styles/
-├── backend/                  # Planned Node.js / Express API
-│   └── src/
-│       ├── config/
-│       ├── controllers/
-│       ├── routes/
-│       ├── services/
-│       ├── models/
-│       ├── middleware/
-│       └── utils/
-└── dsa-engine/
-    ├── CMakeLists.txt
-    ├── include/
-    │   ├── BTree.hpp
-    │   ├── BPlusTree.hpp
-    │   └── Models.hpp
-    ├── src/
-    │   ├── main.cpp
-    │   ├── BTree.cpp
-    │   └── BPlusTree.cpp
-    └── tests/
-        ├── btree_test.cpp
-        └── bplustree_test.cpp
-```
-
-## Build and run on Windows
-
-Install a C++17-capable compiler (such as MinGW-w64 G++) and CMake, and ensure both are on `PATH`. From the project root in the VS Code terminal:
+Install Node.js 22.12 or newer and a C++17 g++ compiler on PATH. From the repository root:
 
 ```powershell
-cmake -S dsa-engine -B dsa-engine/build
-cmake --build dsa-engine/build
-.\dsa-engine\build\smart_parking_dsa_engine.exe
+cd frontend
+npm ci
+npm run build
+cd ../backend
+npm ci
+npm run build:engine
+npm start
 ```
 
-If CMake selects a different generator, the executable may be inside a configuration subfolder such as `Debug`.
+Open http://127.0.0.1:3000. Add an EV-capable slot, add a charger for it in Charging, then start a session. The dashboard shows its estimated finish time and releases the slot when you finish the session. Local storage works on first run. To use Neon, set DATABASE_URL in the server environment before startup. [Storage details](backend/database/README.md)
 
-## Current development status
+## Project layout
 
-- [x] Initial C++17 project layout and CMake configuration
-- [x] Minimal domain models
-- [x] B-Tree and B+ Tree interfaces
-- [ ] B-Tree algorithms
-- [ ] B+ Tree algorithms
-- [ ] Parking and reservation workflows
-- [ ] EV charging allocation
-- [ ] Benchmarks
-- [ ] Node.js backend, React frontend, and SQLite integration
+- [dsa-engine](dsa-engine/) contains the custom trees, domain services, coordinator, demo and six C++ test programs.
+- [backend](backend/README.md) contains the Express server and HTTP tests.
+- [frontend](frontend/README.md) contains the React dashboard and production build configuration.
+- [Project overview](docs/project-overview.md) describes ownership, matching, queuing and operating limits.
 
-## Roadmap
+## Build and test
 
-1. Implement and unit-test B-Tree lookup, insertion, and deletion.
-2. Implement and unit-test B+ Tree lookup, updates, and range queries.
-3. Build parking, booking, and charger allocation services over the indexes.
-4. Add benchmarks and reporting.
-5. Connect the engine to the planned backend, frontend, and SQLite persistence.
+From the repository root with a C++17 compiler and CMake on PATH:
+
+```powershell
+cmake -S dsa-engine -B dsa-engine/build/cmake-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build dsa-engine/build/cmake-debug --config Debug
+ctest --test-dir dsa-engine/build/cmake-debug -C Debug --output-on-failure
+```
+
+Use a Debug configuration so the assertion-based tests run. The demo target is `smart_parking_dsa_engine`. Its executable is in the build directory or its Debug subdirectory, depending on the generator.
+
+The verified Windows build used MinGW g++ directly. From the repository root, the following builds and runs the demo and each test with assertions enabled:
+
+```powershell
+$build = New-Item -ItemType Directory -Force dsa-engine/build/manual
+$core = 'BTree','BPlusTree','ParkingService','ReservationService','ChargingService','ParkingApplication' |
+    ForEach-Object { "dsa-engine/src/$_.cpp" }
+foreach ($source in (@(Get-Item dsa-engine/src/main.cpp) + @(Get-ChildItem dsa-engine/tests/*_test.cpp))) {
+    $exe = Join-Path $build.FullName ($source.BaseName + '.exe')
+    g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread -I dsa-engine/include @core $source.FullName -o $exe
+    if ($LASTEXITCODE) { throw "Build failed for $source" }
+    & $exe
+    if ($LASTEXITCODE) { throw "Run failed for $source" }
+}
+```
+
+At the engine checkpoint `6051017`, all six C++ tests and the demo had passed with g++. CMake/CTest verification is pending. For the backend, run `npm test` in `backend/`.

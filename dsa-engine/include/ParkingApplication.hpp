@@ -46,6 +46,10 @@ public:
     std::optional<Charger> match_charger(const std::string& connector, double minimum_power_kw,
                                          long long start, long long end) const;
     bool indexes_consistent() const;
+    std::vector<ParkingSlot> slots() const;
+    std::vector<Charger> chargers() const;
+    std::vector<Booking> bookings() const;
+    std::vector<ChargingSession> sessions() const;
 
 private:
     mutable std::mutex mutex_;

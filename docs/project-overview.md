@@ -1,39 +1,28 @@
-# Project Overview
+# Project overview
 
-## Problem statement
+Use one `ParkingApplication` per in-memory facility for operations spanning reservations, parking and charging. It owns the three services and serializes allocation, release, queue dispatch and maintenance with a coordinator mutex. The facility also owns its booking history and recursive lock. Reservation handles referencing the same facility see the same bookings. Cross-service calls acquire the coordinator lock before the facility lock.
 
-Parking operators need a dependable way to track slots, identify available spaces, reserve parking, and allocate EV charging capacity. A design based only on scanning a list of slots becomes slower as the facility and request volume grow.
+## Parking and reservations
 
-## Proposed solution
+The B-Tree indexes slot IDs. The B+ Tree indexes availability, floor, rate in cents and slot ID. Parking changes stage replacement indexes before committing. This preserves consistency at the cost of rebuilding indexes on each write. [Parking service details](../dsa-engine/PARKING_SERVICE.md)
 
-The first phase is a standalone C++17 DSA engine. It will provide custom B-Tree and B+ Tree indexes over minimal parking-domain models. Later phases may expose the engine through a Node.js/Express backend, React interface, and SQLite storage.
+Bookings use half-open intervals, so adjacent bookings are allowed. Booking history prevents slot deletion. An occupied slot or one with an active booking cannot enter maintenance. [Reservation rules](../dsa-engine/RESERVATIONS.md)
 
-## Main system modules
+## Charging
 
-- **Slot management:** Create, update, and remove parking-slot records.
-- **Availability index:** Keep availability ordered for selection and range queries.
-- **Booking management:** Record reservations and protect assigned capacity.
-- **Charging allocation:** Match eligible EV slots and chargers to requests.
-- **Benchmarking:** Compare custom indexes with linear search and suitable alternatives.
+Identifiers must be nonempty, have no surrounding spaces, and contain no ASCII
+control characters. Vehicle ID is optional on a parking booking. Supported
+connector labels are case-sensitive: CCS, CCS1, CCS2, CHAdeMO, Type1, Type2 and
+NACS. Each label matches itself. Invalid inputs raise `std::invalid_argument`.
+A valid request that encounters occupied capacity can return `false` or an
+empty match.
 
-## Index responsibilities
+Matching requires an available charger, an available EV-capable slot, an exact connector match, sufficient power and a conflict-free reservation interval. The lowest sufficient power wins, with charger ID as the tie-breaker.
 
-### B-Tree
+An allocation records the customer, charger, slot, start and estimated finish. Expected duration is energy divided by the requested vehicle draw, rounded up to a whole second. Occupancy lasts until explicit completion or cancellation. The coordinator rejects duplicate session IDs and protects occupied chargers from removal.
 
-The B-Tree will be the primary index for unique parking-slot IDs. It is intended to support efficient search, insertion, and deletion while staying balanced.
+Enqueue and cancellation are explicit. Dispatch scans in arrival order, skipping incompatible requests and retaining their place. After release, call `process_waiting(now)` to allocate newly available capacity. A new allocation also processes waiting requests first. [Coordinator interface](../dsa-engine/include/ParkingApplication.hpp)
 
-### B+ Tree
+## Integration status
 
-The B+ Tree will index ordered availability-related keys. Its linked leaf level is intended to support sorted traversal and efficient range queries.
-
-## Initial MVP scope
-
-The initial milestone contains only the C++ project skeleton, minimal models, tree interfaces, starter tests, and a runnable initialization program. Tree algorithms and business workflows are deliberately not implemented yet.
-
-## Future enhancements
-
-- Complete custom B-Tree and B+ Tree algorithms with tests.
-- Reservation conflict handling and cancellation.
-- EV charger compatibility, duration, and queue policies.
-- Performance benchmarks and visual reports.
-- API, web dashboard, authentication, and SQLite persistence.
+The React dashboard calls Express on the same origin. Express sends validated commands to a long-running C++ worker and persists successful commands in PostgreSQL. Restarting the worker replays committed commands to rebuild the custom indexes. Local integration tests exercise embedded PostgreSQL. Live Neon verification requires a configured connection. Authentication and benchmarks remain future milestones.

@@ -1,4 +1,5 @@
 #include "ChargingService.hpp"
+#include "InputValidation.hpp"
 #include "ReservationService.hpp"
 
 #include <cmath>
@@ -9,6 +10,9 @@ namespace smart_parking {
 ChargingService::ChargingService(const ParkingService& parking) : parking_(parking) {}
 
 void ChargingService::validate(const Charger& charger) const {
+    require_id(charger.id);
+    require_id(charger.parking_slot_id);
+    require_connector(charger.connector_type);
     if (charger.id.empty() || charger.parking_slot_id.empty() || charger.connector_type.empty() ||
         !std::isfinite(charger.power_kw) || charger.power_kw <= 0)
         throw std::invalid_argument("invalid charger fields");
@@ -23,6 +27,7 @@ bool ChargingService::add(const Charger& charger) {
 }
 
 std::optional<Charger> ChargingService::find(const std::string& id) const {
+    require_id(id);
     auto it = chargers_.find(id);
     return it == chargers_.end() ? std::nullopt : std::optional<Charger>(it->second);
 }
@@ -35,7 +40,10 @@ bool ChargingService::update(const Charger& charger) {
     return true;
 }
 
-bool ChargingService::remove(const std::string& id) { return chargers_.erase(id) != 0; }
+bool ChargingService::remove(const std::string& id) {
+    require_id(id);
+    return chargers_.erase(id) != 0;
+}
 
 std::vector<Charger> ChargingService::list() const {
     std::vector<Charger> result;
@@ -55,6 +63,7 @@ std::vector<Charger> ChargingService::available() const {
 
 std::optional<Charger> ChargingService::match(const std::string& connector,
                                               double minimum_power_kw) const {
+    require_connector(connector);
     if (connector.empty() || !std::isfinite(minimum_power_kw) || minimum_power_kw <= 0)
         throw std::invalid_argument("connector must be nonempty and minimum power must be positive and finite");
 
@@ -72,6 +81,7 @@ std::optional<Charger> ChargingService::match(const std::string& connector,
 std::optional<Charger> ChargingService::match_for_interval(
         const std::string& connector, double minimum_power_kw, long long start, long long end,
         const ReservationService& reservations) const {
+    require_connector(connector);
     if (connector.empty() || !std::isfinite(minimum_power_kw) || minimum_power_kw <= 0 ||
         start >= end)
         throw std::invalid_argument("invalid connector, power, or interval");

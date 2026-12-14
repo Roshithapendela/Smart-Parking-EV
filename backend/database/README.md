@@ -1,15 +1,7 @@
-# Database placeholder
+# Facility persistence
 
-The planned database is Neon (PostgreSQL). `neon-schema.sql` is a starter
-schema for a new database; booking times are Unix seconds and prices are cents.
-It has not been applied to a database. Once a Neon database and `psql` are
-available, set `DATABASE_URL` in your shell and run:
+With DATABASE_URL set in the server environment, Express uses PostgreSQL through the pg pool. Supply the Neon connection string with TLS enabled. The database role needs permission to create and read/write the parking_engine_events table. Without a connection string, a single local server uses embedded PostgreSQL (PGlite) under backend/.parking-data. PARKING_DATA_DIR overrides that directory.
 
-```powershell
-psql "$env:DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/database/neon-schema.sql
-```
+Successful commands are journaled in order. At startup or after a worker failure, the server rebuilds the C++ indexes and facility state by replaying the journal. On remote PostgreSQL, a transaction-level advisory lock serializes synchronization and writes across application instances. A database failure discards speculative worker state. Replay time grows with history. Treat stored commands as private customer data.
 
-Treat the connection string as a secret and do not commit it. This schema is
-not connected to the backend or C++ services yet. Overlapping bookings still
-require transactional conflict prevention when database integration is added.
-The existing SQLite prototype is separate and is not the chosen placeholder.
+The earlier neon-schema.sql is a relational schema prototype. The running application persists through its command journal and does not import existing rows from that prototype. The optional C++ SQLite wrapper remains separate.

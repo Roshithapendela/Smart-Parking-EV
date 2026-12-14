@@ -1,4 +1,5 @@
 #include "ReservationService.hpp"
+#include "InputValidation.hpp"
 #include <stdexcept>
 
 namespace smart_parking {
@@ -19,9 +20,7 @@ bool ReservationService::available_locked(const std::string& slot_id, long long 
 }
 
 bool ReservationService::create(const Booking& booking) {
-    if (booking.id.empty() || booking.parking_slot_id.empty() || booking.customer_id.empty() ||
-        booking.start_time >= booking.end_time || booking.status != BookingStatus::active)
-        throw std::invalid_argument("invalid reservation");
+    require_new_booking(booking);
     std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
     const auto slot = parking_.find(booking.parking_slot_id);
     if (!slot || slot->under_maintenance || parking_.bookings_.count(booking.id) ||
@@ -31,12 +30,14 @@ bool ReservationService::create(const Booking& booking) {
 }
 
 std::optional<Booking> ReservationService::find(const std::string& id) const {
+    require_id(id);
     std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
     auto it = parking_.bookings_.find(id);
     return it == parking_.bookings_.end() ? std::nullopt : std::optional<Booking>(it->second);
 }
 
 bool ReservationService::cancel(const std::string& id) {
+    require_id(id);
     std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
     auto it = parking_.bookings_.find(id);
     if (it == parking_.bookings_.end() || it->second.status != BookingStatus::active) return false;
@@ -45,6 +46,7 @@ bool ReservationService::cancel(const std::string& id) {
 }
 
 bool ReservationService::complete(const std::string& id) {
+    require_id(id);
     std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
     auto it = parking_.bookings_.find(id);
     if (it == parking_.bookings_.end() || it->second.status != BookingStatus::active) return false;
@@ -65,12 +67,14 @@ bool ReservationService::is_available(const std::string& id, long long start, lo
 }
 
 std::vector<Booking> ReservationService::for_slot(const std::string& id) const {
+    require_id(id);
     std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
     std::vector<Booking> result;
     for (const auto& item : parking_.bookings_) if (item.second.parking_slot_id == id) result.push_back(item.second);
     return result;
 }
 std::vector<Booking> ReservationService::for_customer(const std::string& id) const {
+    require_id(id);
     std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
     std::vector<Booking> result;
     for (const auto& item : parking_.bookings_) if (item.second.customer_id == id) result.push_back(item.second);

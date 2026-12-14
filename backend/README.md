@@ -1,27 +1,21 @@
-# Backend
+# Express API
 
-Node.js and Express API for parking slots, bookings, and EV charging allocation.
+Run the full application using the instructions in the [root README](../README.md). Express serves the built React assets and binds to loopback. Set PORT to change the default port 3000. The dashboard is intended for a trusted local operator.
 
-The server code is organised by routes, controllers, services, models, middleware,
-configuration, and shared utilities. Neon (PostgreSQL) is the planned persistence
-layer; its schema and setup notes are in `database/`. The database pool is created
-only when requested and requires `DATABASE_URL` in the process environment.
-The example `.env.example` is a reference and is not loaded automatically.
+GET /api/health checks HTTP availability. GET /api/state returns slots, chargers, bookings, sessions and the waiting list. POST requests accept JSON and return HTTP 200 on success, 400 for invalid inputs or 409 for domain conflicts.
 
-## Run locally
+| POST path under /api | Required fields |
+| --- | --- |
+| parking | id, floor, rate (cents), ev (boolean) |
+| parking/remove, chargers/remove, reservations/cancel, queue/cancel | id |
+| parking/maintenance | id, enabled |
+| chargers | id, slot, connector, power (kW) |
+| reservations | id, slot, customer, start, end (Unix seconds) |
+| charging/allocate | id, customer, connector, power, energy (kWh), start |
+| charging/release | id, outcome (completed or cancelled) |
+| queue | id, customer, connector, power, energy |
+| queue/dispatch | now (Unix seconds) |
 
-With Node.js installed, run from the repository root:
+The worker accepts one operation per line. Arguments are hex-encoded UTF-8 so identifiers cannot introduce new commands. A state response contains typed rows and a terminal status. Express serializes worker calls, times them out and replays committed history after a worker restart.
 
-```powershell
-cd backend
-npm install
-npm start
-```
-
-Open `http://localhost:3000/api/health` to check the API. Set `PORT` in the
-shell before starting if you want a different port. The health endpoint does
-not connect to Neon or check database availability.
-
-Run `npm test` in `backend` to test the HTTP foundation. Invalid `PORT` values
-are rejected at startup. Unknown routes, malformed JSON, and oversized bodies
-return JSON errors.
+After building the worker, run `npm test` here. After building the frontend, `node scripts/browser-smoke.js` tests the dashboard in headless Edge. Set BROWSER_PATH to another installed Chromium executable if needed.

@@ -1,8 +1,9 @@
 import { app } from "./app.js";
+import { closeEngine } from "./services/engine.js";
 import { environment } from "./config/environment.js";
 import { closeDatabasePool } from "./config/database.js";
 
-const server = app.listen(environment.port, () => {
+const server = app.listen(environment.port, "127.0.0.1", () => {
   console.log(`Smart Parking API listening on port ${environment.port}`);
 });
 
@@ -15,6 +16,7 @@ function shutdown(signal) {
   console.log(`${signal} received; stopping API server`);
   server.close(async (error) => {
     try {
+      await closeEngine();
       await closeDatabasePool();
     } catch (closeError) {
       console.error("Could not close database connections:", closeError.message);

@@ -1,0 +1,10 @@
+import { mkdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+const root = fileURLToPath(new URL("../../dsa-engine/", import.meta.url));
+mkdirSync(path.join(root,"build"), {recursive:true});
+const units = ["BTree","BPlusTree","ParkingService","ReservationService","ChargingService","ParkingApplication","worker"];
+const result = spawnSync("g++", ["-std=c++17","-O2","-pthread","-Iinclude",...units.map(s=>"src/"+s+".cpp"),"-o","build/parking_worker"+(process.platform==="win32"?".exe":"")],{cwd:root,stdio:"inherit"});
+if(result.error) console.error(result.error.message);
+process.exitCode=result.status??1;

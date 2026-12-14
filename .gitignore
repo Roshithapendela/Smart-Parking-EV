@@ -38,6 +38,8 @@ logs/
 
 # Future Node.js development
 node_modules/
+frontend/dist/
+backend/.parking-data/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

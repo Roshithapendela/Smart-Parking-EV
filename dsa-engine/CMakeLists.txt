@@ -32,6 +32,8 @@ if(SQLite3_FOUND)
 endif()
 
 add_executable(smart_parking_dsa_engine src/main.cpp)
+add_executable(parking_worker src/worker.cpp)
+target_link_libraries(parking_worker PRIVATE smart_parking_trees)
 target_link_libraries(smart_parking_dsa_engine PRIVATE smart_parking_trees)
 
 if(MSVC)
