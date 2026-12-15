@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {randomBytes} from "node:crypto";
+import {app} from "../src/app.js";
+import {accountTransaction,closeEngine} from "../src/services/engine.js";
+import {createAccount,digest} from "../src/services/accounts.js";
+
+test("account lifecycle, role boundaries and private record ownership",async t=>{
+  delete process.env.DATABASE_URL;
+  process.env.PARKING_DATA_DIR="memory://";
+  const server=app.listen(0,"127.0.0.1");
+  await new Promise(r=>server.once("listening",r));
+  t.after(async()=>{await new Promise(r=>server.close(r));await closeEngine();});
+  const base="http://127.0.0.1:"+server.address().port+"/api/";
+  async function call(path,status,{method="GET",body,cookie="",extra={}}={}){
+    const res=await fetch(base+path,{method,headers:{"content-type":"application/json","X-Parking-Request":"1",cookie,...extra},body:JSON.stringify(body)});
+    const data=res.status===204?null:await res.json();
+    assert.equal(res.status,status,path+" "+JSON.stringify(data));
+    return {data,headers:res.headers};
+  }
+  const post=(path,status,body,cookie)=>call(path,status,{method:"POST",body,cookie});
+  const account=email=>({name:"Driver",email,password:randomBytes(24).toString("hex")});
+  const alice=account("alice@example.test"),bob=account("bob@example.test"),operator=account("operator@example.test");
+  async function signIn(user){
+    const {headers,data}=await post("auth/login",200,user);
+    assert.ok(!("password_hash" in data.user));
+    const header=headers.get("set-cookie");
+    assert.match(header,/HttpOnly/i);assert.match(header,/SameSite=Strict/i);
+    return header.split(";")[0];
+  }
+  await call("parking",401);
+  await post("auth/register",400,{...alice,role:"ADMIN"});
+  const {data:{user}}=await post("auth/register",201,alice);
+  assert.equal(user.role,"CUSTOMER");
+  await post("auth/register",409,{...alice,email:alice.email.toUpperCase()});
+  await post("auth/register",201,bob);
+  await createAccount(operator,"ADMIN");
+  await post("auth/login",401,{...alice,password:randomBytes(16).toString("hex")});
+  const a=await signIn(alice),b=await signIn(bob),admin=await signIn(operator);
+  assert.equal((await call("auth/me",200,{cookie:a})).data.user.id,user.id);
+  await call("auth/me",401,{cookie:"parking_session="+"0".repeat(64)});
+  await call("state",403,{cookie:a});
+  await call("parking",403,{method:"POST",body:{},cookie:admin,extra:{origin:"https://other.example"}});
+  await call("parking",403,{method:"POST",body:{},cookie:admin,extra:{"X-Parking-Request":""}});
+  await post("parking",403,{},a);
+  await post("queue/dispatch",403,{now:1},a);
+  await post("parking",200,{id:"A",floor:1,rate:20,ev:true},admin);
+  await post("chargers",200,{id:"C",slot:"A",power:10,connector:"CCS"},admin);
+  await post("reservations",200,{id:"R",slot:"A",start:100,end:200,customer:"forged"},a);
+  assert.equal((await call("reservations/R",200,{cookie:a})).data.customer,user.id);
+  assert.deepEqual((await call("reservations",200,{cookie:b})).data,[]);
+  await call("reservations/R",404,{cookie:b});
+  await call("reservations/R/cancel",404,{method:"PATCH",body:{},cookie:b});
+  await post("reservations/cancel",404,{id:"R"},b);
+  await post("reservations/cancel",200,{id:"R"},a);
+  const request={id:"S",power:10,energy:1,connector:"CCS",customer:"forged"};
+  await post("charging/allocate",200,request,a);
+  assert.equal((await call("charging/sessions",200,{cookie:a})).data[0].customer,user.id);
+  assert.deepEqual((await call("charging/sessions",200,{cookie:b})).data,[]);
+  await post("charging/release",403,{id:"S",outcome:"completed"},b);
+  await post("queue",200,{...request,id:"Q"},a);
+  assert.deepEqual((await call("queue",200,{cookie:b})).data,[]);
+  assert.equal((await call("queue",200,{cookie:a})).data[0].customer,user.id);
+  await post("queue/cancel",404,{id:"Q"},b);
+  await post("queue/cancel",200,{id:"Q"},a);
+  await post("auth/logout",204,{},a);
+  await call("auth/me",401,{cookie:a});
+  await accountTransaction(db=>db.query("UPDATE parking_sessions SET expires_at=now() WHERE digest=$1",[digest(b.split("=")[1])]));
+  await call("auth/me",401,{cookie:b});
+  await accountTransaction(db=>db.query("UPDATE parking_users SET status='DISABLED' WHERE email=$1",[operator.email]));
+  await call("state",401,{cookie:admin});
+  for(let i=0;i<10;i++)await post("auth/login",401,{...alice,password:"incorrect"});
+  await post("auth/login",429,alice);
+});

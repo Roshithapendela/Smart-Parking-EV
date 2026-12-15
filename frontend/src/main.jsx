@@ -1,51 +1,944 @@
-import React,{useEffect,useState} from "react";
-import {createRoot} from "react-dom/client";
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
 import "./styles/dashboard.css";
 
-const tabs=["Parking","Reservations","Charging","Queue"];
-const connectors=["CCS","CCS1","CCS2","CHAdeMO","Type1","Type2","NACS"];
-const labels={id:"ID",floor:"Floor",rate:"Hourly rate (cents)",ev:"EV capable",slot:"Slot ID",customer:"Customer ID",start:"Start time",end:"End time",connector:"Connector",power:"Power (kW)",energy:"Energy (kWh)"};
-async function api(route,body){
-  const response=await fetch("/api/"+route,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
-  const json=await response.json();
-  if(!response.ok)throw Error(json.error?.message || "Request failed");
-  return json;
-}
-function Form({title,fields,route,run,slots,evOnly=false}){
-  async function submit(e){
-    e.preventDefault(); const form=e.currentTarget, data=new FormData(form),body={};
-    for(const key of fields){
-      const val=data.get(key);
-      if(key==="ev")body.ev=val==="on";
-      else if(["start","end"].includes(key))body[key]=Math.floor(new Date(val).getTime()/1000);
-      else if(["floor","rate","power","energy"].includes(key))body[key]=Number(val);
-      else body[key]=val;
+import { Access, api, useAuth } from "./auth.jsx";
+
+import "@fontsource-variable/inter";
+import { Brand, Theme, Table, Modal, Badge } from "./ui.jsx";
+import { Overview, Layout, Technical, date, status } from "./insights.jsx";
+import {
+  House,
+  SquareParking,
+  Map,
+  CalendarDays,
+  PlugZap,
+  ListOrdered,
+  ChartColumn,
+  Network,
+  Menu,
+  RefreshCw,
+  UserRound,
+  ChevronRight,
+  Plus,
+  LogOut,
+} from "lucide-react";
+document.documentElement.dataset.theme =
+  localStorage.getItem("parkvolt.theme") || "light";
+const pages = [
+  ["Overview", "Overview", "Home", House],
+  ["Parking", "Parking management", "Find parking", SquareParking],
+  ["Layout", "Parking layout", null, Map],
+  ["Reservations", "Reservations", "My reservations", CalendarDays],
+  ["Charging", "EV charging", "EV charging", PlugZap],
+  ["Queue", "Waiting queue", "My waiting requests", ListOrdered],
+  ["Analytics", "Analytics", null, ChartColumn],
+  ["Technical", "Engine performance", null, Network],
+];
+const connectors = ["CCS", "CCS1", "CCS2", "CHAdeMO", "Type1", "Type2", "NACS"];
+const labels = {
+  id: "ID",
+  floor: "Floor",
+  rate: "Hourly rate (cents)",
+  ev: "EV capable",
+  slot: "Slot ID",
+  customer: "Customer ID",
+  start: "Start time",
+  end: "End time",
+  connector: "Connector",
+  power: "Power (kW)",
+  energy: "Energy (kWh)",
+};
+function Form({
+  title,
+  fields,
+  route,
+  run,
+  slots,
+  evOnly = false,
+  initial = {},
+  method,
+  report,
+}) {
+  async function submit(e) {
+    e.preventDefault();
+    const form = e.currentTarget,
+      data = new FormData(form),
+      body = {};
+    for (const key of fields) {
+      const val = data.get(key);
+      if (key === "ev") body.ev = val === "on";
+      else if (["start", "end"].includes(key))
+        body[key] = Math.floor(new Date(val).getTime() / 1000);
+      else if (["floor", "rate", "power", "energy"].includes(key))
+        body[key] = Number(val);
+      else body[key] = val;
     }
-    if(route==="charging/allocate")body.start=Math.floor(Date.now()/1000);
-    if(await run(route,body))form.reset();
+    if (route === "charging/allocate")
+      body.start = Math.floor(Date.now() / 1000);
+    if (
+      ["id", "customer"].some(
+        (k) =>
+          body[k] &&
+          (body[k].trim() !== body[k] || /[\x00-\x1f\x7f]/.test(body[k])),
+      )
+    )
+      return report("Enter an ID without padding or control characters.");
+    if (
+      (body.start !== undefined && body.start < 0) ||
+      (body.end !== undefined && body.end <= body.start)
+    )
+      return report("Enter an increasing time interval after 1970.");
+    if (["power", "energy"].some((k) => body[k] !== undefined && body[k] <= 0))
+      return report("Power and energy must be positive.");
+    if (
+      route === "reservations" &&
+      !window.confirm(
+        "Reserve " +
+          body.slot +
+          " from " +
+          date(body.start) +
+          " until " +
+          date(body.end) +
+          "?",
+      )
+    )
+      return;
+    if (
+      route === "charging/allocate" &&
+      !window.confirm(
+        "Request " +
+          body.connector +
+          " at " +
+          body.power +
+          " kW for " +
+          body.energy +
+          " kWh now?",
+      )
+    )
+      return;
+    if (
+      method === "PUT" &&
+      !window.confirm("Save changes to " + initial.id + "?")
+    )
+      return;
+    if (await run(route, body, method)) form.reset();
   }
-  return <form onSubmit={submit}><h3>{title}</h3><div className="fields">{fields.map(key=><label key={key}>{labels[key]}{key==="connector"?<select name={key}>{connectors.map(c=><option key={c}>{c}</option>)}</select>:key==="slot"?<select name={key} required defaultValue=""><option value="" disabled>Select slot</option>{slots.filter(s=>!evOnly||s.ev).map(s=><option key={s.id}>{s.id}</option>)}</select>:<input name={key} required={key!=="ev"} type={key==="ev"?"checkbox":["start","end"].includes(key)?"datetime-local":["power","energy","floor","rate"].includes(key)?"number":"text"} min="0" step={["power","energy"].includes(key)?"any":undefined}/>}</label>)}</div><button>{title}</button></form>;
+  return (
+    <form aria-label={title} onSubmit={submit}>
+      <div className="fields">
+        {fields.map((key) => (
+          <label key={key}>
+            {labels[key]}
+            {key === "connector" ? (
+              <select
+                aria-label={labels[key]}
+                name={key}
+                defaultValue={initial[key]}
+              >
+                {connectors.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            ) : key === "slot" ? (
+              <select
+                aria-label={labels[key]}
+                name={key}
+                required
+                defaultValue={initial.slot ?? ""}
+              >
+                <option value="" disabled>
+                  Select slot
+                </option>
+                {slots
+                  .filter((s) => !evOnly || s.ev)
+                  .map((s) => (
+                    <option key={s.id}>{s.id}</option>
+                  ))}
+              </select>
+            ) : (
+              <input
+                maxLength={160}
+                max={["floor", "rate"].includes(key) ? 2147483647 : undefined}
+                defaultChecked={key === "ev" ? initial.ev : undefined}
+                defaultValue={key !== "ev" ? initial[key] : undefined}
+                name={key}
+                required={key !== "ev"}
+                type={
+                  key === "ev"
+                    ? "checkbox"
+                    : ["start", "end"].includes(key)
+                      ? "datetime-local"
+                      : ["power", "energy", "floor", "rate"].includes(key)
+                        ? "number"
+                        : "text"
+                }
+                min="0"
+                step={["power", "energy"].includes(key) ? "any" : undefined}
+              />
+            )}
+          </label>
+        ))}
+      </div>
+      <button className="primary">{title}</button>
+    </form>
+  );
 }
-function Table({title,rows,columns,actions}){
-  return <section><h3>{title}</h3>{!rows.length?<p>No records yet.</p>:<div className="scroll"><table><thead><tr>{columns.map(([k,l])=><th key={k}>{l}</th>)}{actions&&<th>Actions</th>}</tr></thead><tbody>{rows.map(r=><tr key={r.id}>{columns.map(([k,,fmt])=><td key={k}>{fmt?fmt(r):r[k]}</td>)}{actions&&<td>{actions(r)}</td>}</tr>)}</tbody></table></div>}</section>;
+function Filters({ parking, apply, report, floors }) {
+  const admin = useAuth().user.role === "ADMIN";
+  function submit(event) {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    for (const [k, v] of new FormData(event.currentTarget))
+      if (v) params.set(k, v);
+    if (
+      params.has("id") &&
+      (params.get("id").trim() !== params.get("id") ||
+        /[\x00-\x1f\x7f]/.test(params.get("id")))
+    )
+      return report("Invalid slot ID.");
+    if (
+      params.has("minRate") &&
+      params.has("maxRate") &&
+      Number(params.get("minRate")) > Number(params.get("maxRate"))
+    )
+      return report("Minimum rate exceeds maximum.");
+    apply(params.toString());
+  }
+  return (
+    <form onSubmit={submit} onReset={() => apply("")}>
+      <div className="fields">
+        {parking ? (
+          <>
+            <label>
+              Search slot ID
+              <input name="id" maxLength={160} />
+            </label>
+            {[
+              ["floor", "Filter floor"],
+              ["minRate", "Min rate (¢)"],
+              ["maxRate", "Max rate (¢)"],
+            ].map(([k, label]) => (
+              <label key={k}>
+                {label}
+                {k === "floor" && floors?.length ? (
+                  <select name="floor">
+                    <option value="">All</option>
+                    {floors.map((f) => (
+                      <option key={f}>{f}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input type="number" min="0" max="2147483647" name={k} />
+                )}
+              </label>
+            ))}
+            {admin && (
+              <label>
+                Availability
+                <select aria-label="Availability" name="status">
+                  <option value="">All</option>
+                  {["available", "unavailable", "occupied", "maintenance"].map(
+                    (v) => (
+                      <option key={v}>{v}</option>
+                    ),
+                  )}
+                </select>
+              </label>
+            )}
+          </>
+        ) : (
+          <>
+            <label>
+              Filter connector
+              <select aria-label="Filter connector" name="connector">
+                <option value="">All</option>
+                {connectors.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            {admin && (
+              <label>
+                Availability
+                <select aria-label="Availability" name="available">
+                  <option value="">All</option>
+                  <option value="true">Available</option>
+                  <option value="false">Unavailable</option>
+                </select>
+              </label>
+            )}
+          </>
+        )}
+      </div>
+      <button>Apply filters</button> <button type="reset">Clear filters</button>
+    </form>
+  );
 }
-function Dashboard(){
-  const [state,setState]=useState(null),[tab,setTab]=useState(tabs[0]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
-  async function refresh(){try{setState(await api("state"));setError("");}catch(e){setError(e.message);}}
-  useEffect(()=>{refresh();},[]);
-  async function run(path,body){setBusy(true);try{await api(path,body);await refresh();return true;}catch(e){setError(e.message);return false;}finally{setBusy(false);}}
-  const btn=(label,path,body)=><button type="button" onClick={()=>run(path,body)}>{label}</button>;
-  const time=k=>r=>new Date(r[k]*1000).toLocaleString();
-  const form=(title,fields,route,evOnly=false)=><Form {...{title,fields,route,run,evOnly}} slots={state.slots}/>;
-  return <main><header><div><h1>Parking operations</h1><p>Parking, reservations and EV charging</p></div><button disabled={busy} onClick={refresh}>Refresh</button></header>
-  {error&&<p role="alert">{error}</p>}{!state&&!error&&<p>Loading facility…</p>}
-  {state&&<><div className="stats">{[["Available slots",state.slots.filter(s=>s.available).length],["Active bookings",state.bookings.filter(b=>b.status==="active").length],["Charging now",state.sessions.filter(s=>s.status==="active").length],["Waiting",state.waiting.length]].map(([label,n])=><div key={label}><strong>{n}</strong>{label}</div>)}</div>
-  <nav>{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-  <fieldset disabled={busy}><legend>{tab}</legend>
-  {tab==="Parking"&&<>{form("Add slot",["id","floor","rate","ev"],"parking")}<Table title="Slots" rows={state.slots} columns={ [["id","Slot"],["floor","Floor"],["rate","Cents/hour"],["ev","EV",r=>r.ev?"Yes":"No"],["available","Status",r=>r.maintenance?"Maintenance":r.available?"Available":"Occupied"]] } actions={r=><>{btn(r.maintenance?"Return to service":"Maintenance","parking/maintenance",{id:r.id,enabled:!r.maintenance})}{btn("Remove","parking/remove",{id:r.id})}</>}/></>}
-  {tab==="Reservations"&&<>{form("Book slot",["id","customer","slot","start","end"],"reservations")}<Table title="Bookings" rows={state.bookings} columns={ [["id","Booking"],["customer","Customer"],["slot","Slot"],["start","From",time("start")],["end","Until",time("end")],["status","Status"]] } actions={r=>r.status==="active"&&btn("Cancel","reservations/cancel",{id:r.id})}/></>}
-  {tab==="Charging"&&<>{form("Add charger",["id","slot","connector","power"],"chargers",true)}<Table title="Chargers" rows={state.chargers} columns={ [["id","Charger"],["slot","Slot"],["connector","Connector"],["power","kW"]] } actions={r=>btn("Remove","chargers/remove",{id:r.id})}/>{form("Start charging",["id","customer","connector","power","energy"],"charging/allocate")}<Table title="Sessions" rows={state.sessions} columns={ [["id","Session"],["customer","Customer"],["charger","Charger"],["end","Estimated finish",time("end")],["status","Status"]] } actions={r=>r.status==="active"&&<>{btn("Finish","charging/release",{id:r.id,outcome:"completed"})}{btn("Cancel","charging/release",{id:r.id,outcome:"cancelled"})}</>}/></>}
-  {tab==="Queue"&&<>{form("Join queue",["id","customer","connector","power","energy"],"queue")}<button onClick={()=>run("queue/dispatch",{now:Math.floor(Date.now()/1000)})}>Assign available chargers</button><Table title="Waiting in arrival order" rows={state.waiting} columns={ [["id","Request"],["customer","Customer"],["connector","Connector"],["power","kW"],["energy","kWh"]] } actions={r=>btn("Cancel","queue/cancel",{id:r.id})}/></>}
-  </fieldset></>}</main>;
+
+const forms = {
+  "Add slot": ["parking", ["id", "floor", "rate", "ev"]],
+  "Add charger": ["chargers", ["id", "slot", "connector", "power"]],
+  "Book slot": ["reservations", ["id", "customer", "slot", "start", "end"]],
+  "Start charging": [
+    "charging/allocate",
+    ["id", "customer", "connector", "power", "energy"],
+  ],
+  "Join queue": ["queue", ["id", "customer", "connector", "power", "energy"]],
+};
+const active = (r) => r.status === "active";
+const badge = (r) => <Badge value={r.status} />;
+const duration = (r) => Math.ceil((r.end - r.start) / 60) + " min";
+function Dashboard() {
+  const { user, logout } = useAuth(),
+    admin = user.role === "ADMIN";
+  const [tab, setTab] = useState("Overview"),
+    [data, setData] = useState(null);
+  const [error, report] = useState(""),
+    [notice, notify] = useState("");
+  const [busy, setBusy] = useState(false),
+    [loading, setLoading] = useState(true);
+  const [revision, reload] = useState(0),
+    [query, filter] = useState("");
+  const [collapsed, toggle] = useState(false),
+    [mobile, menu] = useState(false);
+  const [modal, setModal] = useState(null),
+    [grid, setGrid] = useState(false);
+  const [interval, setIntervalValues] = useState({ start: "", end: "" });
+  const [period, setPeriod] = useState("All"),
+    [timeline, setTimeline] = useState(false);
+  const parking = ["Parking", "Layout"].includes(tab);
+  const title = pages.find((row) => row[0] === tab)[admin ? 1 : 2];
+  const refresh = () => reload((v) => v + 1);
+  function go(page) {
+    menu(false);
+    if (tab === page) return;
+    setData(null);
+    filter("");
+    report("");
+    notify("");
+    setTab(page);
+    setGrid(false);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    let current = true;
+    const resources = {
+      slots: "parking",
+      bookings: "reservations",
+      chargers: "chargers",
+      sessions: "charging/sessions",
+      waiting: "queue",
+    };
+    const paths = {
+      Overview: resources,
+      Parking: { slots: "parking?" + query },
+      Layout: {
+        slots: "parking?" + query,
+        ...(query ? { all: "parking" } : {}),
+      },
+      Reservations: { bookings: "reservations", slots: "parking" },
+      Charging: {
+        chargers: "chargers?" + query,
+        sessions: "charging/sessions",
+        waiting: "queue",
+        ...(admin ? { slots: "parking" } : {}),
+      },
+      Queue: { waiting: "queue" },
+      Technical: {},
+    };
+    async function load() {
+      setLoading(true);
+      try {
+        const result =
+          admin && ["Overview", "Analytics"].includes(tab)
+            ? await api("state")
+            : Object.fromEntries(
+                await Promise.all(
+                  Object.entries(paths[tab]).map(async ([key, path]) => [
+                    key,
+                    await api(path),
+                  ]),
+                ),
+              );
+        if (current) {
+          setData(result);
+          report("");
+        }
+      } catch (e) {
+        if (current) {
+          report(e.message);
+          setData(null);
+        }
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      current = false;
+    };
+  }, [tab, revision, query, admin]);
+  function show(value) {
+    report("");
+    notify("");
+    setModal(value);
+  }
+  async function run(path, body, method) {
+    setBusy(true);
+    report("");
+    notify("");
+    try {
+      await api(path, body, method);
+      setModal(null);
+      notify(
+        path === "reservations"
+          ? "Reservation " + body.id + " confirmed for " + body.slot + "."
+          : "Changes saved.",
+      );
+      refresh();
+      return true;
+    } catch (e) {
+      report(
+        e.status === 409
+          ? e.message +
+              ". Check the identifier, availability and existing bookings or sessions."
+          : e.message,
+      );
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  function action(label, path, body, method = "POST") {
+    return (
+      <button
+        onClick={() => {
+          if (window.confirm(label + " this record?")) run(path, body, method);
+        }}
+      >
+        {label}
+      </button>
+    );
+  }
+  const pathFor = (r) =>
+    (parking ? "parking" : tab === "Charging" ? "chargers" : "reservations") +
+    "/" +
+    encodeURIComponent(r.id);
+  async function inspect(r, edit = false) {
+    setBusy(true);
+    try {
+      show({ row: await api(pathFor(r)), edit });
+    } catch (e) {
+      report(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function controls(r) {
+    const path = pathFor(r);
+    if (tab === "Reservations")
+      return active(r) && action("Cancel", path + "/cancel", {}, "PATCH");
+    if (!admin)
+      return parking ? (
+        <button
+          className="primary"
+          onClick={() =>
+            show({ form: "Book slot", initial: { slot: r.id, ...interval } })
+          }
+        >
+          Reserve
+        </button>
+      ) : (
+        <button
+          onClick={() =>
+            show({
+              form: "Start charging",
+              initial: { connector: r.connector, power: r.power },
+            })
+          }
+        >
+          Request compatible charger
+        </button>
+      );
+    return (
+      <>
+        <button onClick={() => inspect(r, true)}>Edit</button>
+        {parking ? (
+          <>
+            {!r.maintenance &&
+              action(
+                r.available ? "Mark occupied" : "Mark available",
+                path + "/availability",
+                { available: !r.available },
+                "PATCH",
+              )}
+            {action(
+              r.maintenance ? "Return to service" : "Maintenance",
+              path + "/maintenance",
+              { enabled: !r.maintenance },
+              "PATCH",
+            )}
+          </>
+        ) : (
+          action(
+            r.enabled ? "Disable" : "Enable",
+            path + "/status",
+            { enabled: !r.enabled },
+            "PATCH",
+          )
+        )}
+        {action("Remove", path, undefined, "DELETE")}
+      </>
+    );
+  }
+  const details = (r) => <button onClick={() => inspect(r)}>Details</button>;
+  const add = (name) => (
+    <button className="primary" onClick={() => show({ form: name })}>
+      <Plus />
+      {name}
+    </button>
+  );
+  function editor() {
+    const row = modal.row;
+    const name = modal.form || (parking ? "Add slot" : "Add charger");
+    const [route, keys] = forms[name];
+    const fields = keys.filter(
+      (k) => !(k === "id" && row) && !(k === "customer" && !admin),
+    );
+    return (
+      <Form
+        title={row ? "Save " + row.id : name}
+        fields={fields}
+        slots={data.slots || []}
+        evOnly={route === "chargers"}
+        initial={row || modal.initial || {}}
+        method={row ? "PUT" : "POST"}
+        route={row ? pathFor(row) : route}
+        run={run}
+        report={report}
+      />
+    );
+  }
+  function reservations() {
+    const now = Date.now() / 1000;
+    const rows = data.bookings.filter(
+      (r) =>
+        period === "All" ||
+        (period === "Upcoming"
+          ? active(r) && r.start > now
+          : period === "Past"
+            ? r.end <= now
+            : r.status === period),
+    );
+    return (
+      <>
+        <div className="row">
+          <label>
+            View
+            <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+              {[
+                "All",
+                "Upcoming",
+                "Past",
+                "active",
+                "completed",
+                "cancelled",
+              ].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            aria-pressed={timeline}
+            onClick={() => setTimeline(!timeline)}
+          >
+            {timeline ? "Show table" : "Timeline"}
+          </button>
+        </div>
+        {timeline ? (
+          <section className="panel timeline">
+            {!rows.length && "No records yet."}
+            {[...rows]
+              .sort((a, b) => a.start - b.start)
+              .map((r) => (
+                <button key={r.id} onClick={() => inspect(r)}>
+                  {date(r.start)} → {date(r.end)} · Slot {r.slot} · {r.id}{" "}
+                  {badge(r)}
+                </button>
+              ))}
+          </section>
+        ) : (
+          <Table
+            title="Bookings"
+            rows={rows}
+            columns={[
+              ["id", "Booking"],
+              ...customer,
+              ["slot", "Slot"],
+              ["start", "From", (r) => date(r.start)],
+              ["end", "Until", (r) => date(r.end)],
+              ["status", "Status", badge],
+            ]}
+            actions={(r) => (
+              <>
+                {details(r)}
+                {controls(r)}
+              </>
+            )}
+          />
+        )}
+      </>
+    );
+  }
+  const customer = admin ? [["customer", "Customer"]] : [];
+  const row = modal?.row;
+  const alert = error && <p role="alert">{error}</p>;
+  return (
+    <div
+      className={
+        "app" + (collapsed ? " collapsed" : "") + (mobile ? " mobile" : "")
+      }
+    >
+      <aside>
+        <Brand />
+        <nav>
+          {pages
+            .filter((p) => admin || p[2])
+            .map(([key, a, c, Icon]) => (
+              <button
+                title={admin ? a : c}
+                aria-label={admin ? a : c}
+                key={key}
+                aria-current={key === tab ? "page" : undefined}
+                onClick={() => go(key)}
+              >
+                <Icon />
+                <span>{admin ? a : c}</span>
+              </button>
+            ))}
+        </nav>
+        <button onClick={logout} aria-label="Sign out">
+          <LogOut />
+          <span>Sign out</span>
+        </button>
+      </aside>
+      {mobile && (
+        <button
+          className="shade"
+          aria-label="Close navigation"
+          onClick={() => menu(false)}
+        />
+      )}
+      <div className="workspace">
+        <header>
+          <button
+            aria-label="Toggle navigation"
+            onClick={() =>
+              matchMedia("(max-width: 850px)").matches
+                ? menu(!mobile)
+                : toggle(!collapsed)
+            }
+          >
+            <Menu />
+          </button>
+          <span className="desktop">{admin ? "Admin" : "Customer"}</span>
+          <ChevronRight />
+          {title}
+          <div className="spacer" />
+          <Theme />
+          <details>
+            <summary aria-label="Profile">
+              <UserRound />
+            </summary>
+            <section className="panel">
+              <b>{user.name}</b>
+              <p>{user.email}</p>
+              <small>{user.role}</small>
+              <button onClick={logout}>Log out</button>
+            </section>
+          </details>
+        </header>
+        <main>
+          <div className="row heading">
+            <h1>
+              {!admin && tab === "Overview" ? "Customer dashboard" : title}
+            </h1>
+            <button
+              disabled={busy || loading}
+              aria-label="Refresh"
+              onClick={refresh}
+            >
+              <RefreshCw />
+            </button>
+            {data && parking && admin && add("Add slot")}
+            {data && tab === "Reservations" && add("Book slot")}
+            {data && tab === "Charging" && (
+              <>
+                {admin && add("Add charger")}
+                {add("Start charging")}
+              </>
+            )}
+            {data && tab === "Queue" && add("Join queue")}
+          </div>
+          {notice && (
+            <p className="success" role="status">
+              {notice}
+            </p>
+          )}
+          {!modal && alert}
+          {loading && (
+            <div role="status" className="skeleton">
+              Loading records…
+            </div>
+          )}
+          {data && (
+            <fieldset disabled={busy || loading}>
+              {["Overview", "Analytics"].includes(tab) && (
+                <Overview
+                  data={data}
+                  admin={admin}
+                  go={go}
+                  analytics={tab === "Analytics"}
+                />
+              )}
+              {tab === "Technical" && <Technical />}
+              {(parking || tab === "Charging") && (
+                <Filters
+                  key={tab}
+                  parking={parking}
+                  floors={
+                    tab === "Layout"
+                      ? [
+                          ...new Set(
+                            (data.all || data.slots).map((s) => s.floor),
+                          ),
+                        ]
+                      : null
+                  }
+                  apply={(q) => {
+                    filter(q);
+                    refresh();
+                  }}
+                  report={report}
+                />
+              )}
+              {!admin && tab === "Parking" && (
+                <section className="panel">
+                  <h3>Plan your visit</h3>
+                  <div className="fields">
+                    {["start", "end"].map((key) => (
+                      <label key={key}>
+                        {key === "start" ? "Arrival" : "Departure"}
+                        <input
+                          type="datetime-local"
+                          value={interval[key]}
+                          onChange={(e) =>
+                            setIntervalValues({
+                              ...interval,
+                              [key]: e.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <p>
+                    Spaces shown are available now. Your selected time is
+                    checked when you confirm.
+                  </p>
+                </section>
+              )}
+              {tab === "Parking" && (
+                <div className="row">
+                  <button aria-pressed={!grid} onClick={() => setGrid(false)}>
+                    Table
+                  </button>
+                  <button aria-pressed={grid} onClick={() => setGrid(true)}>
+                    Grid
+                  </button>
+                </div>
+              )}
+              {parking &&
+                (grid || tab === "Layout" ? (
+                  <Layout slots={data.slots} open={inspect} />
+                ) : (
+                  <Table
+                    title="Parking slots"
+                    rows={data.slots}
+                    columns={[
+                      ["id", "Slot"],
+                      ["floor", "Floor"],
+                      ["rate", "Cents/hour"],
+                      ["ev", "EV", (r) => (r.ev ? "Yes" : "No")],
+                      [
+                        "available",
+                        "Status",
+                        (r) => <Badge value={status(r)} />,
+                      ],
+                    ]}
+                    actions={(r) => (
+                      <>
+                        {details(r)}
+                        {!admin && controls(r)}
+                      </>
+                    )}
+                  />
+                ))}
+              {tab === "Reservations" && reservations()}
+              {tab === "Charging" && (
+                <>
+                  <Table
+                    title="Chargers"
+                    rows={data.chargers}
+                    columns={[
+                      ["id", "Charger"],
+                      ["slot", "Slot"],
+                      ["connector", "Connector"],
+                      ["power", "kW"],
+                      [
+                        "available",
+                        "Availability",
+                        (r) => (
+                          <Badge
+                            value={r.available ? "Available" : "Unavailable"}
+                          />
+                        ),
+                      ],
+                    ]}
+                    actions={details}
+                  />
+                  <Table
+                    title="Sessions"
+                    rows={data.sessions.map((r) => ({
+                      ...r,
+                      minutes: Math.ceil((r.end - r.start) / 60),
+                    }))}
+                    columns={[
+                      ["id", "Session"],
+                      ...customer,
+                      ["charger", "Charger"],
+                      ["start", "Started", (r) => date(r.start)],
+                      ["end", "Expected finish", (r) => date(r.end)],
+                      ["minutes", "Est. duration", duration],
+                      [
+                        "status",
+                        "Status",
+                        (r) =>
+                          active(r) ? <Badge value="Charging" /> : badge(r),
+                      ],
+                    ]}
+                    actions={
+                      admin
+                        ? (r) =>
+                            active(r) && (
+                              <>
+                                {action("Finish", "charging/release", {
+                                  id: r.id,
+                                  outcome: "completed",
+                                })}
+                                {action("Cancel", "charging/release", {
+                                  id: r.id,
+                                  outcome: "cancelled",
+                                })}
+                              </>
+                            )
+                        : null
+                    }
+                  />
+                  <button onClick={() => go("Queue")}>
+                    View waiting requests ({data.waiting.length})
+                  </button>
+                </>
+              )}
+              {tab === "Queue" && (
+                <>
+                  <p>
+                    Requests are checked in arrival order. If no compatible
+                    charger is free, the request keeps its place.
+                  </p>
+                  {admin && (
+                    <button
+                      onClick={() =>
+                        run("queue/dispatch", {
+                          now: Math.floor(Date.now() / 1000),
+                        })
+                      }
+                    >
+                      Assign available chargers
+                    </button>
+                  )}
+                  <Table
+                    ordered
+                    title={
+                      admin
+                        ? "Waiting in arrival order"
+                        : "My requests in arrival order"
+                    }
+                    rows={data.waiting}
+                    columns={[
+                      ["id", "Request"],
+                      ...customer,
+                      ["connector", "Connector"],
+                      ["power", "kW"],
+                      ["energy", "kWh"],
+                      [
+                        "duration",
+                        "Estimated time",
+                        (r) => Math.ceil((r.energy / r.power) * 60) + " min",
+                      ],
+                      ["status", "Status", () => <Badge value="Waiting" />],
+                    ]}
+                    actions={(r) =>
+                      action("Cancel", "queue/cancel", { id: r.id })
+                    }
+                  />
+                </>
+              )}
+            </fieldset>
+          )}
+        </main>
+      </div>
+      {modal && (
+        <Modal
+          key={modal.edit ? "edit" : "view"}
+          title={
+            row ? (modal.edit ? "Edit record" : "Record details") : modal.form
+          }
+          close={() => {
+            if (!busy) show(null);
+          }}
+          drawer={row && !modal.edit}
+        >
+          {alert}
+          <fieldset disabled={busy}>
+            {row && !modal.edit ? (
+              <>
+                <dl>
+                  {Object.entries(row).map(([key, value]) => (
+                    <React.Fragment key={key}>
+                      <dt>{labels[key] || key}</dt>
+                      <dd>
+                        {["start", "end"].includes(key)
+                          ? date(value)
+                          : String(value)}
+                      </dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
+                <div className="row">{controls(row)}</div>
+              </>
+            ) : (
+              editor()
+            )}
+          </fieldset>
+        </Modal>
+      )}
+    </div>
+  );
 }
-createRoot(document.getElementById("root")).render(<Dashboard/>);
+createRoot(document.getElementById("root")).render(
+  <Access>
+    <Dashboard />
+  </Access>,
+);

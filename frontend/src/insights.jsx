@@ -1,0 +1,229 @@
+import React from "react";
+import {
+  SquareParking,
+  CalendarClock,
+  PlugZap,
+  ListOrdered,
+  Zap,
+  ArrowRight,
+  Car,
+  TriangleAlert,
+} from "lucide-react";
+import { Table, Badge } from "./ui.jsx";
+export const status = (s) =>
+  s.maintenance ? "Maintenance" : s.available ? "Available" : "Occupied";
+export const date = (seconds) =>
+  new Date(seconds * 1000).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+export function Bars({ items }) {
+  return items.map(([title, count, total]) => (
+    <div className={"bar " + title.split(" ")[0]} key={title}>
+      <div className="row">
+        {title}
+        <b>
+          {count} / {total}
+        </b>
+      </div>
+      <progress aria-label={title} value={count} max={total || 1} />
+    </div>
+  ));
+}
+export function Overview({ data, admin, go, analytics }) {
+  const { slots, chargers, sessions, bookings, waiting } = data;
+  const available = slots.filter((s) => s.available).length;
+  const ready = chargers.filter((c) => c.available).length;
+  const active = sessions.filter((s) => s.status === "active").length;
+  const repairs = slots.filter((s) => s.maintenance).length;
+  const floors = [...new Set(slots.map((s) => s.floor))].sort((a, b) => a - b);
+  const cards = [
+    [
+      SquareParking,
+      admin ? "Total parking slots" : "Available slots",
+      admin ? slots.length : available,
+      "Parking",
+    ],
+    [
+      CalendarClock,
+      "Active reservations",
+      bookings.filter((b) => b.status === "active").length,
+      "Reservations",
+    ],
+    [
+      PlugZap,
+      admin ? "Total EV chargers" : "Available chargers",
+      admin ? chargers.length : ready,
+      "Charging",
+    ],
+    [
+      ListOrdered,
+      admin ? "Waiting requests" : "My waiting requests",
+      waiting.length,
+      "Queue",
+    ],
+  ];
+  function recent(rows, label) {
+    return (
+      <Table
+        title={label}
+        ordered
+        rows={[...rows].sort((a, b) => b.start - a.start).slice(0, 5)}
+        columns={[
+          ["id", "ID"],
+          ["slot", "Slot"],
+          ["start", "Start", (r) => date(r.start)],
+          ["status", "Status", (r) => <Badge value={r.status} />],
+        ]}
+      />
+    );
+  }
+  return (
+    <>
+      {!admin && (
+        <section className="welcome">
+          <h2>Where are you headed?</h2>
+          <div className="row">
+            <button className="primary" onClick={() => go("Parking")}>
+              <SquareParking />
+              Find parking
+            </button>
+            <button onClick={() => go("Charging")}>
+              <Zap />
+              Find a charger
+            </button>
+          </div>
+        </section>
+      )}
+      <div className="metrics">
+        {cards.map(([Icon, label, count, target]) => (
+          <button key={label} onClick={() => go(target)}>
+            <Icon />
+            {label}
+            <strong>{count}</strong>
+          </button>
+        ))}
+      </div>
+      {admin && (
+        <div className="split">
+          <section className="panel">
+            <h3>Parking occupancy</h3>
+            <Bars
+              items={[
+                ["Available slots", available, slots.length],
+                ["Occupied", slots.length - available - repairs, slots.length],
+                ["Maintenance", repairs, slots.length],
+              ]}
+            />
+            <button onClick={() => go("Layout")}>
+              View parking layout <ArrowRight />
+            </button>
+          </section>
+          <section className="panel">
+            <h3>EV utilization</h3>
+            <Bars
+              items={[
+                ["Available chargers", ready, chargers.length],
+                ["Active charging sessions", active, chargers.length],
+              ]}
+            />
+            <h3>Available by floor</h3>
+            {floors.length ? (
+              <Bars
+                items={floors.map((f) => {
+                  const group = slots.filter((s) => s.floor === f);
+                  return [
+                    "Floor " + f,
+                    group.filter((s) => s.available).length,
+                    group.length,
+                  ];
+                })}
+              />
+            ) : (
+              <p>Add a slot to see floor availability.</p>
+            )}
+          </section>
+        </div>
+      )}
+      {admin && (repairs > 0 || waiting.length > 0) && (
+        <p className="row panel">
+          <TriangleAlert />
+          {repairs} slots under maintenance · {waiting.length} requests waiting
+        </p>
+      )}
+      {!analytics && (
+        <div className="split">
+          {recent(bookings, "Latest reservations by start")}
+          {recent(sessions, "Latest charging sessions")}
+        </div>
+      )}
+      {!admin && <p>{active} active charging sessions</p>}
+    </>
+  );
+}
+export function Layout({ slots, open }) {
+  const floors = [...new Set(slots.map((s) => s.floor))].sort((a, b) => a - b);
+  return (
+    <section className="panel">
+      <h3>Schematic parking layout</h3>
+      {!slots.length && <p>No matching slots.</p>}
+      {floors.map((floor) => (
+        <section key={floor}>
+          <h4>Floor {floor}</h4>
+          <div className="bays">
+            {slots
+              .filter((s) => s.floor === floor)
+              .map((s) => (
+                <button
+                  key={s.id}
+                  className={"bay " + status(s)}
+                  onClick={() => open(s)}
+                >
+                  <span>
+                    {s.ev && <Zap />}
+                    {s.id}
+                  </span>
+                  <Car />
+                  <Badge value={status(s)} />
+                  {s.rate}¢ / hr
+                </button>
+              ))}
+          </div>
+          <div className="lane">
+            <ArrowRight /> Driving lane <ArrowRight />
+          </div>
+        </section>
+      ))}
+    </section>
+  );
+}
+export function Technical() {
+  return (
+    <section className="panel">
+      <h2>Engine indexes</h2>
+      <h3>B-Tree · slot IDs</h3>
+      <p>
+        Exact lookups descend a balanced tree in O(log n). The service checks
+        the associated slot record.
+      </p>
+      <h3>B+ Tree · availability</h3>
+      <p>
+        Keys combine availability | padded floor | padded hourly cents | slot
+        ID. A prefix scan takes O(log n + k) for k index matches. The service
+        then verifies records and filters rates. Writes currently rebuild the
+        indexes.
+      </p>
+      <h3>Reservations</h3>
+      <p>
+        The engine checks active bookings and overlapping charging intervals.
+        Adjacent bookings can share an end and start time.
+      </p>
+      <h3>Queue dispatch</h3>
+      <p>
+        Requests are considered in arrival order. A skipped request keeps its
+        place when no compatible charger is free.
+      </p>
+      <div className="empty">Benchmark results not available yet</div>
+    </section>
+  );
+}

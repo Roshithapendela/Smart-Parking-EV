@@ -5,12 +5,22 @@ import { facility } from "./routes/facility.js";
 import { healthRouter } from "./routes/healthRoutes.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 
+import {auth,sameOrigin} from "./routes/auth.js";
+import {ServiceError} from "./services/engine.js";
+
 export const app = express();
 
 app.disable("x-powered-by");
+app.use((_req,res,next)=>{
+  res.set({"X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin","Content-Security-Policy":"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"});
+  next();
+});
 app.use(express.json({ limit: "1mb" }));
 app.use("/api", healthRouter);
+app.use("/api",sameOrigin);
+app.use("/api/auth",auth);
 app.use("/api", facility);
+app.use((err,_req,res,next)=>err instanceof ServiceError?res.status(err.status).json({error:{message:err.message}}):next(err));
 app.use(express.static(fileURLToPath(new URL("../../frontend/dist/", import.meta.url))));
 app.use(notFound);
 app.use(errorHandler);

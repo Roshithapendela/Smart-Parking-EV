@@ -45,6 +45,13 @@ public:
     std::size_t process_waiting(long long now);
     std::optional<Charger> match_charger(const std::string& connector, double minimum_power_kw,
                                          long long start, long long end) const;
+    std::vector<ParkingSlot> search_slots(std::optional<bool> available, std::optional<int> floor,
+                                          std::optional<int> min_rate, std::optional<int> max_rate) const;
+    bool edit_slot(const std::string& id, int floor, int rate, bool ev);
+    bool set_available(const std::string& id, bool enabled);
+    std::optional<Charger> find_charger(const std::string& id) const;
+    bool edit_charger(const Charger& charger);
+    std::optional<Booking> find_booking(const std::string& id) const;
     bool indexes_consistent() const;
     std::vector<ParkingSlot> slots() const;
     std::vector<Charger> chargers() const;

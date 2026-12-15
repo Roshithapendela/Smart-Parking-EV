@@ -28,19 +28,86 @@ const char* status(BookingStatus s) {
     if (s == BookingStatus::active) return "active";
     return s == BookingStatus::completed ? "completed" : "cancelled";
 }
+void emit(const ParkingSlot& s) {
+    std::cout << "slots " << hex(s.id) << ' ' << s.floor << ' ' << s.hourly_rate_cents << ' ' << s.is_available << ' ' << s.supports_ev_charging << ' ' << s.under_maintenance << '\n';
+}
+void emit(const Charger& c, bool usable) {
+    std::cout << "chargers " << hex(c.id) << ' ' << hex(c.parking_slot_id) << ' ' << hex(c.connector_type) << ' ' << c.power_kw << ' ' << c.is_available << ' ' << usable << '\n';
+}
+void emit(const Booking& b) {
+    std::cout << "bookings " << hex(b.id) << ' ' << hex(b.parking_slot_id) << ' ' << hex(b.customer_id) << ' ' << b.start_time << ' ' << b.end_time << ' ' << hex(status(b.status)) << '\n';
+}
+void emit(const ChargingSession& s) {
+    std::cout << "sessions " << hex(s.id) << ' ' << hex(s.customer_id) << ' ' << hex(s.charger_id) << ' ' << hex(s.slot_id) << ' ' << s.start << ' ' << s.expected_end << ' ' << hex(status(s.status)) << '\n';
+}
+void emit(const ChargingRequest& q) {
+    std::cout << "waiting " << hex(q.id) << ' ' << hex(q.customer_id) << ' ' << hex(q.connector) << ' ' << q.power_kw << ' ' << q.energy_kwh << '\n';
+}
+bool usable(ParkingApplication& app, const Charger& c) {
+    const auto slot = app.find_slot(c.parking_slot_id);
+    return c.is_available && slot && slot->is_available && slot->supports_ev_charging;
+}
+struct Missing {};
+template<class T> T required(std::optional<T> value) {
+    if (!value) throw Missing{};
+    return *value;
+}
 void snapshot(ParkingApplication& app) {
-    for (const auto& s : app.slots())
-        std::cout << "slots " << hex(s.id) << ' ' << s.floor << ' ' << s.hourly_rate_cents << ' ' << s.is_available << ' ' << s.supports_ev_charging << ' ' << s.under_maintenance << '\n';
-    for (const auto& c : app.chargers())
-        std::cout << "chargers " << hex(c.id) << ' ' << hex(c.parking_slot_id) << ' ' << hex(c.connector_type) << ' ' << c.power_kw << '\n';
-    for (const auto& b : app.bookings())
-        std::cout << "bookings " << hex(b.id) << ' ' << hex(b.parking_slot_id) << ' ' << hex(b.customer_id) << ' ' << b.start_time << ' ' << b.end_time << ' ' << hex(status(b.status)) << '\n';
-    for (const auto& s : app.sessions())
-        std::cout << "sessions " << hex(s.id) << ' ' << hex(s.customer_id) << ' ' << hex(s.charger_id) << ' ' << hex(s.slot_id) << ' ' << s.start << ' ' << s.expected_end << ' ' << hex(status(s.status)) << '\n';
-    for (const auto& q : app.waiting())
-        std::cout << "waiting " << hex(q.id) << ' ' << hex(q.customer_id) << ' ' << hex(q.connector) << ' ' << q.power_kw << ' ' << q.energy_kwh << '\n';
+    for (const auto& row : app.slots()) emit(row);
+    for (const auto& row : app.chargers()) emit(row, usable(app,row));
+    for (const auto& row : app.bookings()) emit(row);
+    for (const auto& row : app.sessions()) emit(row);
+    for (const auto& row : app.waiting()) emit(row);
 }
 bool run(ParkingApplication& app, const std::string& op, const std::vector<std::string>& a) {
+    auto arg = [&](size_t i)->std::optional<int> {
+        if (a.at(i).empty()) return std::nullopt;
+        return std::stoi(a[i]);
+    };
+    if (op=="getSlot") { emit(required(app.find_slot(a.at(0)))); return true; }
+    if (op=="getSlots") {
+        if (!a.at(0).empty() && !app.find_slot(a[0])) return true;
+        std::optional<bool> available;
+        if (!a.at(1).empty()) available = a[1]=="available";
+        if (!a[0].empty() && a[1].empty() && !arg(2) && !arg(3) && !arg(4)) {
+            emit(required(app.find_slot(a[0]))); return true;
+        }
+        for (const auto& slot : app.search_slots(available,arg(2),arg(3),arg(4))) {
+            if (!a[0].empty() && slot.id != a[0]) continue;
+            if (a[1]=="occupied" && slot.under_maintenance) continue;
+            if (a[1]=="maintenance" && !slot.under_maintenance) continue;
+            emit(slot);
+        }
+        return true;
+    }
+    if (op=="editSlot" || op=="availability" || op=="maintenance" || op=="removeSlot")
+        required(app.find_slot(a.at(0)));
+    if (op=="editSlot") return app.edit_slot(a[0],std::stoi(a.at(1)),std::stoi(a.at(2)),a.at(3)=="true");
+    if (op=="availability") return app.set_available(a[0],a.at(1)=="true");
+    if (op=="getCharger" || op=="editCharger" || op=="chargerStatus" || op=="removeCharger") {
+        auto c=required(app.find_charger(a.at(0)));
+        if (op=="getCharger") { emit(c,usable(app,c)); return true; }
+        if (op=="editCharger") {
+            required(app.find_slot(a.at(1)));
+            c.parking_slot_id=a[1]; c.connector_type=a.at(2); c.power_kw=std::stod(a.at(3));
+            return app.edit_charger(c);
+        }
+        if (op=="chargerStatus") { c.is_available=a.at(1)=="true"; return app.edit_charger(c); }
+    }
+    if (op=="getChargers") {
+        for(const auto& c : app.chargers()) {
+            bool ready=usable(app,c);
+            if ((a.at(0).empty() || c.connector_type==a[0]) &&
+                (a.at(1).empty() || ready==(a[1]=="true"))) emit(c,ready);
+        }
+        return true;
+    }
+    if (op=="getBooking") { emit(required(app.find_booking(a.at(0)))); return true; }
+    if (op=="cancelBooking") required(app.find_booking(a.at(0)));
+    if (op=="getBookings") { for(const auto& b : app.bookings()) emit(b); return true; }
+    if (op=="getSessions") { for(const auto& v : app.sessions()) emit(v); return true; }
+    if (op=="getWaiting") { for(const auto& v : app.waiting()) emit(v); return true; }
+    if (op=="book" || op=="charger") required(app.find_slot(a.at(1)));
     if (op=="state") { snapshot(app); return true; }
     if (op=="slot") return app.add_slot({a.at(0),true,a.at(3)=="true",std::stoi(a.at(1)),std::stoi(a.at(2))});
     if (op=="removeSlot") return app.remove_slot(a.at(0));
@@ -70,7 +137,8 @@ int main() {
             while (input >> token) args.push_back(unhex(token));
             bool ok = run(app,op,args);
             std::cout << (ok ? "OK" : "CONFLICT") << std::endl;
-        } catch (const std::invalid_argument&) { std::cout << "INVALID" << std::endl; }
+        } catch (const Missing&) { std::cout << "MISSING" << std::endl; }
+          catch (const std::invalid_argument&) { std::cout << "INVALID" << std::endl; }
           catch (const std::out_of_range&) { std::cout << "INVALID" << std::endl; }
     }
 }

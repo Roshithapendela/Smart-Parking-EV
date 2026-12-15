@@ -1,3 +1,5 @@
+import {randomBytes} from "node:crypto";
+import {createAccount} from "../src/services/accounts.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mkdtemp } from "node:fs/promises";
@@ -13,11 +15,17 @@ test("parking, bookings, charging and queue survive a PostgreSQL/worker restart"
   await new Promise((resolve,reject)=>server.once("listening",resolve).once("error",reject));
   t.after(async()=>{await new Promise(r=>server.close(r));await closeEngine();});
   const url="http://127.0.0.1:"+server.address().port+"/api/";
+  const credentials={name:"Operator",email:"operator@example.test",password:randomBytes(24).toString("hex")};
+  await createAccount(credentials,"ADMIN");
+  const headers={"content-type":"application/json","X-Parking-Request":"1"};
+  const login=await fetch(url+"auth/login",{method:"POST",headers,body:JSON.stringify(credentials)});
+  assert.equal(login.status,200,await login.text());
+  headers.cookie=login.headers.get("set-cookie").split(";")[0];
   async function post(route,body,status=200){
-    const response=await fetch(url+route,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+    const response=await fetch(url+route,{method:"POST",headers,body:JSON.stringify(body)});
     assert.equal(response.status,status,await response.text());
   }
-  async function state(){const response=await fetch(url+"state");assert.equal(response.status,200);return response.json();}
+  async function state(){const response=await fetch(url+"state",{headers});assert.equal(response.status,200);return response.json();}
   await post("parking",{id:"EV-1",floor:2,rate:250,ev:true});
   await post("parking",{id:"EV-1",floor:2,rate:250,ev:true},409);
   await post("parking/maintenance",{id:"EV-1",enabled:"false"},400);

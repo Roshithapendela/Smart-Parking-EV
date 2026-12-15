@@ -72,6 +72,54 @@ std::optional<Charger> ParkingApplication::match_charger(const std::string& conn
     return charging_.match_for_interval(connector, minimum_power_kw, start, end, reservations_);
 }
 
+std::vector<ParkingSlot> ParkingApplication::search_slots(std::optional<bool> available,
+        std::optional<int> floor, std::optional<int> min_rate, std::optional<int> max_rate) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return parking_.search(available, floor, min_rate, max_rate);
+}
+
+bool ParkingApplication::edit_slot(const std::string& id, int floor, int rate, bool ev) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto slot = parking_.find(id);
+    if (!slot) return false;
+    if (!ev && slot->supports_ev_charging) {
+        for (const auto& charger : charging_.list())
+            if (charger.parking_slot_id == id) return false;
+        for (const auto& booking : reservations_.for_slot(id))
+            if (booking.requires_charging && booking.status == BookingStatus::active) return false;
+    }
+    slot->floor = floor;
+    slot->hourly_rate_cents = rate;
+    slot->supports_ev_charging = ev;
+    return parking_.update(*slot);
+}
+
+bool ParkingApplication::set_available(const std::string& id, bool enabled) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto slot = parking_.find(id);
+    if (!slot || slot->under_maintenance) return false;
+    for (const auto& item : sessions_)
+        if (item.second.slot_id == id && item.second.status == BookingStatus::active) return false;
+    return parking_.set_availability(id, enabled);
+}
+
+std::optional<Charger> ParkingApplication::find_charger(const std::string& id) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return charging_.find(id);
+}
+
+bool ParkingApplication::edit_charger(const Charger& charger) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (const auto& item : sessions_)
+        if (item.second.charger_id == charger.id && item.second.status == BookingStatus::active) return false;
+    return charging_.update(charger);
+}
+
+std::optional<Booking> ParkingApplication::find_booking(const std::string& id) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return reservations_.find(id);
+}
+
 bool ParkingApplication::indexes_consistent() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return parking_.indexes_consistent();

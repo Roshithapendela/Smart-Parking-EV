@@ -11,7 +11,26 @@ export function getDatabasePool() {
     throw new Error("DATABASE_URL must be set before using the database");
   }
 
-  pool = new pg.Pool({ connectionString });
+  let url;
+  try { url = new URL(connectionString); }
+  catch { throw new Error("Invalid PostgreSQL configuration"); }
+  if (!["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname ||
+      url.searchParams.has("host") || url.searchParams.has("hostaddr")) {
+    throw new Error("Invalid PostgreSQL endpoint");
+  }
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) {
+    url.searchParams.delete("ssl");
+    url.searchParams.set("sslmode", "verify-full");
+  }
+  pool = new pg.Pool({
+    connectionString: url.href,
+    connectionTimeoutMillis: 10000,
+    idleTimeoutMillis: 30000,
+    query_timeout: 30000,
+    keepAlive: true,
+    max: 5,
+  });
+  pool.on("error", () => console.error("Idle database connection lost"));
   return pool;
 }
 

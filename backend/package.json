@@ -5,6 +5,8 @@
   "description": "API for smart parking and EV charging allocation.",
   "type": "module",
   "scripts": {
+    "verify:local-pg": "node scripts/verify-local-pg.js",
+    "migrate": "node scripts/migrate.js",
     "build:engine": "node scripts/build-worker.js",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",

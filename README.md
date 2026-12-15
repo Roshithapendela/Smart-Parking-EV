@@ -16,7 +16,7 @@ npm run build:engine
 npm start
 ```
 
-Open http://127.0.0.1:3000. Add an EV-capable slot, add a charger for it in Charging, then start a session. The dashboard shows its estimated finish time and releases the slot when you finish the session. Local storage works on first run. To use Neon, set DATABASE_URL in the server environment before startup. [Storage details](backend/database/README.md)
+Open http://127.0.0.1:3000 and select **Create account** for customer access. For infrastructure management, [initialize an administrator](backend/README.md#administrator-initialization) and sign in with that account. Add an EV-capable slot, add a charger for it in Charging, then start a session. The dashboard shows its estimated finish time and releases the slot when you finish the session. Local storage works on first run. To use Neon, set DATABASE_URL in the server environment before startup. [Storage details](backend/database/README.md)
 
 ## Project layout
 
