@@ -31,6 +31,7 @@ public:
 
 private:
     friend class ReservationService;
+    friend struct BenchmarkFixture;  // Seed untimed records using the normal index builder.
     mutable std::recursive_mutex mutex_;
     std::unordered_map<std::string, Booking> bookings_;
     std::unique_ptr<BTree> ids_;

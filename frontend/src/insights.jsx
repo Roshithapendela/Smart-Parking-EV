@@ -1,4 +1,5 @@
-import React from "react";
+import React, {lazy,Suspense} from "react";
+const Performance = lazy(()=>import("./performance.jsx"));
 import {
   SquareParking,
   CalendarClock,
@@ -199,6 +200,8 @@ export function Layout({ slots, open }) {
 }
 export function Technical() {
   return (
+    <>
+    <Suspense fallback={<p role="status">Loading charts…</p>}><Performance/></Suspense>
     <section className="panel">
       <h2>Engine indexes</h2>
       <h3>B-Tree · slot IDs</h3>
@@ -223,7 +226,7 @@ export function Technical() {
         Requests are considered in arrival order. A skipped request keeps its
         place when no compatible charger is free.
       </p>
-      <div className="empty">Benchmark results not available yet</div>
     </section>
+    </>
   );
 }

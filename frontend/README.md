@@ -21,7 +21,7 @@ Use the CSS variables --bg, --surface, --ink, --muted, --border and --accent. Th
 
 The admin overview and analytics use the current facility snapshot. Customer views load only role-scoped endpoints. The API supplies no coordinates, so layout positions are schematic. Availability describes current state. Reservation intervals are validated on submission. Charging starts on request and the engine selects a compatible unit. Session and queue durations are estimates. Booking times use the browser time zone. Recent bookings are sorted by start time because creation timestamps are unavailable.
 
-Historical trends, benchmark measurements, battery telemetry, advance charger scheduling, user administration and profile editing require additional APIs. The technical page has a benchmark empty state. The profile menu shows the current account.
+Historical trends, battery telemetry, advance charger scheduling, user administration and profile editing require additional APIs. The administrator technical page loads [validated offline measurements](../docs/BENCHMARKS.md) via GET /api/benchmarks. The profile menu shows the current account.
 
 ## Verification
 

@@ -152,7 +152,13 @@ try {
   await button("Analytics").click();
   await page.getByText("Parking occupancy").waitFor();
   await button("Engine performance").click();
-  await page.getByText("Benchmark results not available yet").waitFor();
+  await page.getByRole("heading",{name:"Performance analytics"}).waitFor();
+  await page.getByLabel("Dataset size").selectOption("1000");
+  await page.getByRole("combobox",{name:"Algorithm",exact:true}).selectOption("B+ Tree");
+  await page.getByRole("combobox",{name:"Operation",exact:true}).selectOption("Small");
+  await page.getByRole("heading",{name:"Range queries"}).waitFor();
+  await capture("performance",360);
+  await capture("performance",1440);
   await button("Waiting queue").click();
   await button("Assign available chargers").waitFor();
   await button("Parking layout").click();

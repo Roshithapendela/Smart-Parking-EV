@@ -1,3 +1,4 @@
+import {benchmarks} from "../services/benchmarks.js";
 import { Router } from "express";
 import { engine,ServiceError } from "../services/engine.js";
 
@@ -12,6 +13,7 @@ const positive=v=>typeof v==="number" && Number.isFinite(v)&&v>0;
 const bool=v=>typeof v==="boolean";
 const types={id:text,slot:text,customer:text,connector:v=>["CCS","CCS1","CCS2","CHAdeMO","Type1","Type2","NACS"].includes(v),power:positive,energy:positive,floor:small,rate:small,
   start:integer,end:integer,now:integer,ev:bool,available:bool,enabled:bool,outcome:v=>["completed","cancelled"].includes(v)};
+facility.get("/benchmarks",...admin,benchmarks);
 facility.get("/state",...admin,async (_req,res)=>res.json(await engine("state")));
 const actions=[
  ["parking","slot","id floor rate ev"],["parking/remove","removeSlot","id"],["parking/maintenance","maintenance","id enabled"],

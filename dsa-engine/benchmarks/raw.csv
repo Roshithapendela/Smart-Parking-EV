@@ -1,0 +1,841 @@
+size,trial,algorithm,operation,batch,total_ns
+1000,1,Linear,Build,1,2200
+1000,1,Sorted,Build,1,9900
+1000,1,Sorted,Sort,1,142700
+1000,1,B-Tree,Build,1,326200
+1000,1,B+ Tree,Build,1,744000
+1000,1,B+ Tree,Composite build,1,1034500
+1000,1,Sorted,Composite build,1,312500
+1000,1,Linear,Hit,512,846100
+1000,1,Sorted,Hit,512,52600
+1000,1,B-Tree,Hit,512,73900
+1000,1,B+ Tree,Hit,512,84600
+1000,1,Linear,Miss,512,1536100
+1000,1,Sorted,Miss,512,48900
+1000,1,B-Tree,Miss,512,67800
+1000,1,B+ Tree,Miss,512,66800
+1000,1,Linear,Mixed,512,1226400
+1000,1,Sorted,Mixed,512,49300
+1000,1,B-Tree,Mixed,512,67600
+1000,1,B+ Tree,Mixed,512,72000
+1000,1,ParkingService,Mixed,512,174700
+1000,1,Linear,Small,12,189400
+1000,1,Sorted,Small,12,15700
+1000,1,B+ Tree,Small,12,21500
+1000,1,Linear,Medium,12,168400
+1000,1,Sorted,Medium,12,17900
+1000,1,B+ Tree,Medium,12,35500
+1000,1,Linear,Large,12,235500
+1000,1,Sorted,Large,12,46100
+1000,1,B+ Tree,Large,12,93200
+1000,1,Linear,Insert,64,18700
+1000,1,Linear,Delete,64,270700
+1000,1,Sorted,Insert,64,138500
+1000,1,Sorted,Delete,64,133100
+1000,1,B-Tree,Insert,64,49800
+1000,1,B-Tree,Delete,64,22800
+1000,1,B+ Tree,Insert,64,56300
+1000,1,B+ Tree,Delete,64,34600
+1000,1,ParkingService,Filter,1,84500
+1000,1,ParkingService,Add,1,3012300
+1000,1,ParkingService,Availability,1,2994200
+1000,1,ParkingService,Edit,1,4127100
+1000,1,ParkingService,Remove,1,3231100
+1000,2,Linear,Build,1,9600
+1000,2,Sorted,Build,1,10300
+1000,2,Sorted,Sort,1,134400
+1000,2,B-Tree,Build,1,324800
+1000,2,B+ Tree,Build,1,509700
+1000,2,B+ Tree,Composite build,1,646300
+1000,2,Sorted,Composite build,1,213900
+1000,2,Linear,Hit,512,766700
+1000,2,Sorted,Hit,512,52800
+1000,2,B-Tree,Hit,512,79600
+1000,2,B+ Tree,Hit,512,91800
+1000,2,Linear,Miss,512,1621800
+1000,2,Sorted,Miss,512,49400
+1000,2,B-Tree,Miss,512,68000
+1000,2,B+ Tree,Miss,512,69200
+1000,2,Linear,Mixed,512,1178100
+1000,2,Sorted,Mixed,512,49000
+1000,2,B-Tree,Mixed,512,65800
+1000,2,B+ Tree,Mixed,512,70000
+1000,2,ParkingService,Mixed,512,109100
+1000,2,Linear,Small,12,125500
+1000,2,Sorted,Small,12,8300
+1000,2,B+ Tree,Small,12,13900
+1000,2,Linear,Medium,12,119300
+1000,2,Sorted,Medium,12,12100
+1000,2,B+ Tree,Medium,12,17500
+1000,2,Linear,Large,12,168500
+1000,2,Sorted,Large,12,23500
+1000,2,B+ Tree,Large,12,67300
+1000,2,Linear,Insert,64,12800
+1000,2,Linear,Delete,64,214300
+1000,2,Sorted,Insert,64,61400
+1000,2,Sorted,Delete,64,60100
+1000,2,B-Tree,Insert,64,39400
+1000,2,B-Tree,Delete,64,26400
+1000,2,B+ Tree,Insert,64,144600
+1000,2,B+ Tree,Delete,64,82000
+1000,2,ParkingService,Filter,1,437700
+1000,2,ParkingService,Add,1,3246700
+1000,2,ParkingService,Availability,1,3038400
+1000,2,ParkingService,Edit,1,3497600
+1000,2,ParkingService,Remove,1,2911300
+1000,3,Linear,Build,1,4000
+1000,3,Sorted,Build,1,16900
+1000,3,Sorted,Sort,1,178300
+1000,3,B-Tree,Build,1,385700
+1000,3,B+ Tree,Build,1,498000
+1000,3,B+ Tree,Composite build,1,702300
+1000,3,Sorted,Composite build,1,244600
+1000,3,Linear,Hit,512,792300
+1000,3,Sorted,Hit,512,52900
+1000,3,B-Tree,Hit,512,74900
+1000,3,B+ Tree,Hit,512,89000
+1000,3,Linear,Miss,512,1653900
+1000,3,Sorted,Miss,512,51600
+1000,3,B-Tree,Miss,512,68100
+1000,3,B+ Tree,Miss,512,71100
+1000,3,Linear,Mixed,512,1173100
+1000,3,Sorted,Mixed,512,50500
+1000,3,B-Tree,Mixed,512,67600
+1000,3,B+ Tree,Mixed,512,74000
+1000,3,ParkingService,Mixed,512,111600
+1000,3,Linear,Small,12,129600
+1000,3,Sorted,Small,12,9600
+1000,3,B+ Tree,Small,12,15200
+1000,3,Linear,Medium,12,122100
+1000,3,Sorted,Medium,12,8300
+1000,3,B+ Tree,Medium,12,17100
+1000,3,Linear,Large,12,174800
+1000,3,Sorted,Large,12,24900
+1000,3,B+ Tree,Large,12,38200
+1000,3,Linear,Insert,64,3100
+1000,3,Linear,Delete,64,219400
+1000,3,Sorted,Insert,64,63400
+1000,3,Sorted,Delete,64,61000
+1000,3,B-Tree,Insert,64,33100
+1000,3,B-Tree,Delete,64,20100
+1000,3,B+ Tree,Insert,64,45600
+1000,3,B+ Tree,Delete,64,34500
+1000,3,ParkingService,Filter,1,72800
+1000,3,ParkingService,Add,1,3133500
+1000,3,ParkingService,Availability,1,4720000
+1000,3,ParkingService,Edit,1,3115500
+1000,3,ParkingService,Remove,1,2974100
+1000,4,Linear,Build,1,2000
+1000,4,Sorted,Build,1,10500
+1000,4,Sorted,Sort,1,141000
+1000,4,B-Tree,Build,1,371700
+1000,4,B+ Tree,Build,1,499500
+1000,4,B+ Tree,Composite build,1,691000
+1000,4,Sorted,Composite build,1,226000
+1000,4,Linear,Hit,512,1106700
+1000,4,Sorted,Hit,512,75200
+1000,4,B-Tree,Hit,512,131800
+1000,4,B+ Tree,Hit,512,119200
+1000,4,Linear,Miss,512,2271700
+1000,4,Sorted,Miss,512,67000
+1000,4,B-Tree,Miss,512,114700
+1000,4,B+ Tree,Miss,512,246500
+1000,4,Linear,Mixed,512,1205600
+1000,4,Sorted,Mixed,512,55500
+1000,4,B-Tree,Mixed,512,83600
+1000,4,B+ Tree,Mixed,512,80400
+1000,4,ParkingService,Mixed,512,161200
+1000,4,Linear,Small,12,146200
+1000,4,Sorted,Small,12,12200
+1000,4,B+ Tree,Small,12,17000
+1000,4,Linear,Medium,12,145700
+1000,4,Sorted,Medium,12,11200
+1000,4,B+ Tree,Medium,12,23400
+1000,4,Linear,Large,12,191700
+1000,4,Sorted,Large,12,32800
+1000,4,B+ Tree,Large,12,52700
+1000,4,Linear,Insert,64,11900
+1000,4,Linear,Delete,64,240900
+1000,4,Sorted,Insert,64,62800
+1000,4,Sorted,Delete,64,63000
+1000,4,B-Tree,Insert,64,32600
+1000,4,B-Tree,Delete,64,21500
+1000,4,B+ Tree,Insert,64,46200
+1000,4,B+ Tree,Delete,64,44700
+1000,4,ParkingService,Filter,1,67300
+1000,4,ParkingService,Add,1,3334200
+1000,4,ParkingService,Availability,1,3340000
+1000,4,ParkingService,Edit,1,4634900
+1000,4,ParkingService,Remove,1,3375300
+1000,5,Linear,Build,1,2100
+1000,5,Sorted,Build,1,8800
+1000,5,Sorted,Sort,1,141800
+1000,5,B-Tree,Build,1,345400
+1000,5,B+ Tree,Build,1,509900
+1000,5,B+ Tree,Composite build,1,678100
+1000,5,Sorted,Composite build,1,226300
+1000,5,Linear,Hit,512,860600
+1000,5,Sorted,Hit,512,53500
+1000,5,B-Tree,Hit,512,72500
+1000,5,B+ Tree,Hit,512,83500
+1000,5,Linear,Miss,512,1700500
+1000,5,Sorted,Miss,512,51300
+1000,5,B-Tree,Miss,512,71800
+1000,5,B+ Tree,Miss,512,71600
+1000,5,Linear,Mixed,512,1227300
+1000,5,Sorted,Mixed,512,52900
+1000,5,B-Tree,Mixed,512,71900
+1000,5,B+ Tree,Mixed,512,81700
+1000,5,ParkingService,Mixed,512,109900
+1000,5,Linear,Small,12,133400
+1000,5,Sorted,Small,12,9300
+1000,5,B+ Tree,Small,12,14700
+1000,5,Linear,Medium,12,128300
+1000,5,Sorted,Medium,12,9200
+1000,5,B+ Tree,Medium,12,18400
+1000,5,Linear,Large,12,210100
+1000,5,Sorted,Large,12,27500
+1000,5,B+ Tree,Large,12,133400
+1000,5,Linear,Insert,64,12900
+1000,5,Linear,Delete,64,263500
+1000,5,Sorted,Insert,64,65700
+1000,5,Sorted,Delete,64,63800
+1000,5,B-Tree,Insert,64,40600
+1000,5,B-Tree,Delete,64,40100
+1000,5,B+ Tree,Insert,64,102000
+1000,5,B+ Tree,Delete,64,66100
+1000,5,ParkingService,Filter,1,128200
+1000,5,ParkingService,Add,1,4609200
+1000,5,ParkingService,Availability,1,3165900
+1000,5,ParkingService,Edit,1,3118400
+1000,5,ParkingService,Remove,1,3470300
+10000,1,Linear,Build,1,80100
+10000,1,Sorted,Build,1,73300
+10000,1,Sorted,Sort,1,1738000
+10000,1,B-Tree,Build,1,4626800
+10000,1,B+ Tree,Build,1,7130600
+10000,1,B+ Tree,Composite build,1,8432700
+10000,1,Sorted,Composite build,1,2698700
+10000,1,Linear,Hit,512,10437600
+10000,1,Sorted,Hit,512,156800
+10000,1,B-Tree,Hit,512,334500
+10000,1,B+ Tree,Hit,512,468400
+10000,1,Linear,Miss,512,17258600
+10000,1,Sorted,Miss,512,114800
+10000,1,B-Tree,Miss,512,271500
+10000,1,B+ Tree,Miss,512,392500
+10000,1,Linear,Mixed,512,16272600
+10000,1,Sorted,Mixed,512,172600
+10000,1,B-Tree,Mixed,512,352700
+10000,1,B+ Tree,Mixed,512,425900
+10000,1,ParkingService,Mixed,512,512700
+10000,1,Linear,Small,12,1631000
+10000,1,Sorted,Small,12,30900
+10000,1,B+ Tree,Small,12,65700
+10000,1,Linear,Medium,12,1422800
+10000,1,Sorted,Medium,12,120900
+10000,1,B+ Tree,Medium,12,194100
+10000,1,Linear,Large,12,2508200
+10000,1,Sorted,Large,12,423700
+10000,1,B+ Tree,Large,12,1060000
+10000,1,Linear,Insert,64,44300
+10000,1,Linear,Delete,64,2944900
+10000,1,Sorted,Insert,64,642900
+10000,1,Sorted,Delete,64,1705000
+10000,1,B-Tree,Insert,64,225500
+10000,1,B-Tree,Delete,64,39600
+10000,1,B+ Tree,Insert,64,174300
+10000,1,B+ Tree,Delete,64,124800
+10000,1,ParkingService,Filter,1,1125800
+10000,1,ParkingService,Add,1,55937100
+10000,1,ParkingService,Availability,1,54931900
+10000,1,ParkingService,Edit,1,50748500
+10000,1,ParkingService,Remove,1,57992700
+10000,2,Linear,Build,1,83000
+10000,2,Sorted,Build,1,77300
+10000,2,Sorted,Sort,1,3494600
+10000,2,B-Tree,Build,1,6155000
+10000,2,B+ Tree,Build,1,8190800
+10000,2,B+ Tree,Composite build,1,10823300
+10000,2,Sorted,Composite build,1,2997700
+10000,2,Linear,Hit,512,8626900
+10000,2,Sorted,Hit,512,130100
+10000,2,B-Tree,Hit,512,302700
+10000,2,B+ Tree,Hit,512,617000
+10000,2,Linear,Miss,512,15647900
+10000,2,Sorted,Miss,512,187700
+10000,2,B-Tree,Miss,512,386800
+10000,2,B+ Tree,Miss,512,509300
+10000,2,Linear,Mixed,512,13060400
+10000,2,Sorted,Mixed,512,120100
+10000,2,B-Tree,Mixed,512,276100
+10000,2,B+ Tree,Mixed,512,411100
+10000,2,ParkingService,Mixed,512,520000
+10000,2,Linear,Small,12,1502800
+10000,2,Sorted,Small,12,33600
+10000,2,B+ Tree,Small,12,65300
+10000,2,Linear,Medium,12,1595300
+10000,2,Sorted,Medium,12,94100
+10000,2,B+ Tree,Medium,12,221600
+10000,2,Linear,Large,12,1799200
+10000,2,Sorted,Large,12,241100
+10000,2,B+ Tree,Large,12,891100
+10000,2,Linear,Insert,64,87400
+10000,2,Linear,Delete,64,2485500
+10000,2,Sorted,Insert,64,658900
+10000,2,Sorted,Delete,64,608200
+10000,2,B-Tree,Insert,64,110900
+10000,2,B-Tree,Delete,64,53500
+10000,2,B+ Tree,Insert,64,149900
+10000,2,B+ Tree,Delete,64,151900
+10000,2,ParkingService,Filter,1,1263300
+10000,2,ParkingService,Add,1,54482600
+10000,2,ParkingService,Availability,1,57174500
+10000,2,ParkingService,Edit,1,49886500
+10000,2,ParkingService,Remove,1,70207500
+10000,3,Linear,Build,1,90600
+10000,3,Sorted,Build,1,88000
+10000,3,Sorted,Sort,1,2581100
+10000,3,B-Tree,Build,1,6769600
+10000,3,B+ Tree,Build,1,10665700
+10000,3,B+ Tree,Composite build,1,10645100
+10000,3,Sorted,Composite build,1,3573600
+10000,3,Linear,Hit,512,10974300
+10000,3,Sorted,Hit,512,130700
+10000,3,B-Tree,Hit,512,344500
+10000,3,B+ Tree,Hit,512,674300
+10000,3,Linear,Miss,512,18191500
+10000,3,Sorted,Miss,512,136400
+10000,3,B-Tree,Miss,512,301800
+10000,3,B+ Tree,Miss,512,435900
+10000,3,Linear,Mixed,512,14337400
+10000,3,Sorted,Mixed,512,135700
+10000,3,B-Tree,Mixed,512,301600
+10000,3,B+ Tree,Mixed,512,447300
+10000,3,ParkingService,Mixed,512,647900
+10000,3,Linear,Small,12,1968000
+10000,3,Sorted,Small,12,39600
+10000,3,B+ Tree,Small,12,76400
+10000,3,Linear,Medium,12,2041400
+10000,3,Sorted,Medium,12,72000
+10000,3,B+ Tree,Medium,12,183900
+10000,3,Linear,Large,12,1894600
+10000,3,Sorted,Large,12,264000
+10000,3,B+ Tree,Large,12,825800
+10000,3,Linear,Insert,64,46100
+10000,3,Linear,Delete,64,3533300
+10000,3,Sorted,Insert,64,1681000
+10000,3,Sorted,Delete,64,844800
+10000,3,B-Tree,Insert,64,204700
+10000,3,B-Tree,Delete,64,67100
+10000,3,B+ Tree,Insert,64,199000
+10000,3,B+ Tree,Delete,64,189700
+10000,3,ParkingService,Filter,1,1710900
+10000,3,ParkingService,Add,1,78269400
+10000,3,ParkingService,Availability,1,65621500
+10000,3,ParkingService,Edit,1,56614200
+10000,3,ParkingService,Remove,1,67290000
+10000,4,Linear,Build,1,121200
+10000,4,Sorted,Build,1,118700
+10000,4,Sorted,Sort,1,3341800
+10000,4,B-Tree,Build,1,20023900
+10000,4,B+ Tree,Build,1,15177300
+10000,4,B+ Tree,Composite build,1,28230500
+10000,4,Sorted,Composite build,1,5163900
+10000,4,Linear,Hit,512,11394700
+10000,4,Sorted,Hit,512,138800
+10000,4,B-Tree,Hit,512,331800
+10000,4,B+ Tree,Hit,512,512400
+10000,4,Linear,Miss,512,24273600
+10000,4,Sorted,Miss,512,179700
+10000,4,B-Tree,Miss,512,374700
+10000,4,B+ Tree,Miss,512,464600
+10000,4,Linear,Mixed,512,16639600
+10000,4,Sorted,Mixed,512,201200
+10000,4,B-Tree,Mixed,512,490200
+10000,4,B+ Tree,Mixed,512,465000
+10000,4,ParkingService,Mixed,512,543600
+10000,4,Linear,Small,12,1741500
+10000,4,Sorted,Small,12,32700
+10000,4,B+ Tree,Small,12,69400
+10000,4,Linear,Medium,12,1723100
+10000,4,Sorted,Medium,12,61500
+10000,4,B+ Tree,Medium,12,213100
+10000,4,Linear,Large,12,2054500
+10000,4,Sorted,Large,12,273100
+10000,4,B+ Tree,Large,12,906500
+10000,4,Linear,Insert,64,115400
+10000,4,Linear,Delete,64,2485700
+10000,4,Sorted,Insert,64,756500
+10000,4,Sorted,Delete,64,1091600
+10000,4,B-Tree,Insert,64,324000
+10000,4,B-Tree,Delete,64,80400
+10000,4,B+ Tree,Insert,64,167100
+10000,4,B+ Tree,Delete,64,149400
+10000,4,ParkingService,Filter,1,1428200
+10000,4,ParkingService,Add,1,60117400
+10000,4,ParkingService,Availability,1,64290900
+10000,4,ParkingService,Edit,1,63185800
+10000,4,ParkingService,Remove,1,62685200
+10000,5,Linear,Build,1,88300
+10000,5,Sorted,Build,1,97900
+10000,5,Sorted,Sort,1,2244000
+10000,5,B-Tree,Build,1,7964800
+10000,5,B+ Tree,Build,1,11379100
+10000,5,B+ Tree,Composite build,1,12581900
+10000,5,Sorted,Composite build,1,4663300
+10000,5,Linear,Hit,512,9847600
+10000,5,Sorted,Hit,512,143100
+10000,5,B-Tree,Hit,512,325600
+10000,5,B+ Tree,Hit,512,517700
+10000,5,Linear,Miss,512,21589100
+10000,5,Sorted,Miss,512,135000
+10000,5,B-Tree,Miss,512,308500
+10000,5,B+ Tree,Miss,512,452000
+10000,5,Linear,Mixed,512,14971600
+10000,5,Sorted,Mixed,512,154400
+10000,5,B-Tree,Mixed,512,324000
+10000,5,B+ Tree,Mixed,512,472100
+10000,5,ParkingService,Mixed,512,551900
+10000,5,Linear,Small,12,1766800
+10000,5,Sorted,Small,12,35400
+10000,5,B+ Tree,Small,12,71300
+10000,5,Linear,Medium,12,2880900
+10000,5,Sorted,Medium,12,131400
+10000,5,B+ Tree,Medium,12,323600
+10000,5,Linear,Large,12,2117600
+10000,5,Sorted,Large,12,299000
+10000,5,B+ Tree,Large,12,887800
+10000,5,Linear,Insert,64,102900
+10000,5,Linear,Delete,64,2580400
+10000,5,Sorted,Insert,64,928500
+10000,5,Sorted,Delete,64,923400
+10000,5,B-Tree,Insert,64,126400
+10000,5,B-Tree,Delete,64,56500
+10000,5,B+ Tree,Insert,64,162500
+10000,5,B+ Tree,Delete,64,162000
+10000,5,ParkingService,Filter,1,1295600
+10000,5,ParkingService,Add,1,62986000
+10000,5,ParkingService,Availability,1,60475300
+10000,5,ParkingService,Edit,1,65154200
+10000,5,ParkingService,Remove,1,60437300
+50000,1,Linear,Build,1,457800
+50000,1,Sorted,Build,1,456100
+50000,1,Sorted,Sort,1,13135500
+50000,1,B-Tree,Build,1,37208500
+50000,1,B+ Tree,Build,1,63615900
+50000,1,B+ Tree,Composite build,1,100956200
+50000,1,Sorted,Composite build,1,26563700
+50000,1,Linear,Hit,512,51934300
+50000,1,Sorted,Hit,512,244000
+50000,1,B-Tree,Hit,512,568000
+50000,1,B+ Tree,Hit,512,816000
+50000,1,Linear,Miss,512,92045100
+50000,1,Sorted,Miss,512,215400
+50000,1,B-Tree,Miss,512,539700
+50000,1,B+ Tree,Miss,512,769400
+50000,1,Linear,Mixed,512,68556600
+50000,1,Sorted,Mixed,512,216700
+50000,1,B-Tree,Mixed,512,530600
+50000,1,B+ Tree,Mixed,512,752500
+50000,1,ParkingService,Mixed,512,788200
+50000,1,Linear,Small,12,8999500
+50000,1,Sorted,Small,12,95700
+50000,1,B+ Tree,Small,12,256800
+50000,1,Linear,Medium,12,9172300
+50000,1,Sorted,Medium,12,173600
+50000,1,B+ Tree,Medium,12,921400
+50000,1,Linear,Large,12,12588300
+50000,1,Sorted,Large,12,3710300
+50000,1,B+ Tree,Large,12,7496800
+50000,1,Linear,Insert,64,537600
+50000,1,Linear,Delete,64,11094000
+50000,1,Sorted,Insert,64,3404700
+50000,1,Sorted,Delete,64,2971600
+50000,1,B-Tree,Insert,64,157100
+50000,1,B-Tree,Delete,64,102400
+50000,1,B+ Tree,Insert,64,284700
+50000,1,B+ Tree,Delete,64,404200
+50000,1,ParkingService,Filter,1,9797300
+50000,1,ParkingService,Add,1,519735100
+50000,1,ParkingService,Availability,1,464941600
+50000,1,ParkingService,Edit,1,490172400
+50000,1,ParkingService,Remove,1,439488500
+50000,2,Linear,Build,1,360800
+50000,2,Sorted,Build,1,352500
+50000,2,Sorted,Sort,1,9357800
+50000,2,B-Tree,Build,1,32746600
+50000,2,B+ Tree,Build,1,53397100
+50000,2,B+ Tree,Composite build,1,92547600
+50000,2,Sorted,Composite build,1,21782100
+50000,2,Linear,Hit,512,53164200
+50000,2,Sorted,Hit,512,204200
+50000,2,B-Tree,Hit,512,519000
+50000,2,B+ Tree,Hit,512,787200
+50000,2,Linear,Miss,512,94985500
+50000,2,Sorted,Miss,512,206000
+50000,2,B-Tree,Miss,512,532900
+50000,2,B+ Tree,Miss,512,731500
+50000,2,Linear,Mixed,512,67567200
+50000,2,Sorted,Mixed,512,212600
+50000,2,B-Tree,Mixed,512,520100
+50000,2,B+ Tree,Mixed,512,752000
+50000,2,ParkingService,Mixed,512,767400
+50000,2,Linear,Small,12,8777300
+50000,2,Sorted,Small,12,58300
+50000,2,B+ Tree,Small,12,166500
+50000,2,Linear,Medium,12,7360700
+50000,2,Sorted,Medium,12,186500
+50000,2,B+ Tree,Medium,12,879700
+50000,2,Linear,Large,12,14007300
+50000,2,Sorted,Large,12,2881900
+50000,2,B+ Tree,Large,12,8402300
+50000,2,Linear,Insert,64,523800
+50000,2,Linear,Delete,64,12513800
+50000,2,Sorted,Insert,64,3473000
+50000,2,Sorted,Delete,64,2934100
+50000,2,B-Tree,Insert,64,144600
+50000,2,B-Tree,Delete,64,186800
+50000,2,B+ Tree,Insert,64,218200
+50000,2,B+ Tree,Delete,64,352900
+50000,2,ParkingService,Filter,1,7012200
+50000,2,ParkingService,Add,1,490160600
+50000,2,ParkingService,Availability,1,434234800
+50000,2,ParkingService,Edit,1,437955800
+50000,2,ParkingService,Remove,1,476750500
+50000,3,Linear,Build,1,492300
+50000,3,Sorted,Build,1,480100
+50000,3,Sorted,Sort,1,10400100
+50000,3,B-Tree,Build,1,33255300
+50000,3,B+ Tree,Build,1,44235800
+50000,3,B+ Tree,Composite build,1,82898800
+50000,3,Sorted,Composite build,1,15307700
+50000,3,Linear,Hit,512,52044400
+50000,3,Sorted,Hit,512,219000
+50000,3,B-Tree,Hit,512,536900
+50000,3,B+ Tree,Hit,512,736100
+50000,3,Linear,Miss,512,80356600
+50000,3,Sorted,Miss,512,206200
+50000,3,B-Tree,Miss,512,514700
+50000,3,B+ Tree,Miss,512,717300
+50000,3,Linear,Mixed,512,53781300
+50000,3,Sorted,Mixed,512,201300
+50000,3,B-Tree,Mixed,512,514100
+50000,3,B+ Tree,Mixed,512,743600
+50000,3,ParkingService,Mixed,512,746900
+50000,3,Linear,Small,12,11709800
+50000,3,Sorted,Small,12,143500
+50000,3,B+ Tree,Small,12,262800
+50000,3,Linear,Medium,12,9736900
+50000,3,Sorted,Medium,12,226700
+50000,3,B+ Tree,Medium,12,885900
+50000,3,Linear,Large,12,9348800
+50000,3,Sorted,Large,12,1352300
+50000,3,B+ Tree,Large,12,5502000
+50000,3,Linear,Insert,64,555400
+50000,3,Linear,Delete,64,9745900
+50000,3,Sorted,Insert,64,7296700
+50000,3,Sorted,Delete,64,2880600
+50000,3,B-Tree,Insert,64,156500
+50000,3,B-Tree,Delete,64,101900
+50000,3,B+ Tree,Insert,64,266900
+50000,3,B+ Tree,Delete,64,337800
+50000,3,ParkingService,Filter,1,9090300
+50000,3,ParkingService,Add,1,454217600
+50000,3,ParkingService,Availability,1,481504100
+50000,3,ParkingService,Edit,1,505206200
+50000,3,ParkingService,Remove,1,462203500
+50000,4,Linear,Build,1,462900
+50000,4,Sorted,Build,1,613900
+50000,4,Sorted,Sort,1,17188300
+50000,4,B-Tree,Build,1,41859800
+50000,4,B+ Tree,Build,1,60940300
+50000,4,B+ Tree,Composite build,1,125908200
+50000,4,Sorted,Composite build,1,25484600
+50000,4,Linear,Hit,512,50036200
+50000,4,Sorted,Hit,512,336900
+50000,4,B-Tree,Hit,512,872100
+50000,4,B+ Tree,Hit,512,993000
+50000,4,Linear,Miss,512,109359200
+50000,4,Sorted,Miss,512,319700
+50000,4,B-Tree,Miss,512,808900
+50000,4,B+ Tree,Miss,512,924900
+50000,4,Linear,Mixed,512,99364000
+50000,4,Sorted,Mixed,512,307400
+50000,4,B-Tree,Mixed,512,699600
+50000,4,B+ Tree,Mixed,512,979600
+50000,4,ParkingService,Mixed,512,1158200
+50000,4,Linear,Small,12,10931800
+50000,4,Sorted,Small,12,100000
+50000,4,B+ Tree,Small,12,210900
+50000,4,Linear,Medium,12,13862300
+50000,4,Sorted,Medium,12,416600
+50000,4,B+ Tree,Medium,12,1450500
+50000,4,Linear,Large,12,14890000
+50000,4,Sorted,Large,12,2086400
+50000,4,B+ Tree,Large,12,8207000
+50000,4,Linear,Insert,64,558000
+50000,4,Linear,Delete,64,15153300
+50000,4,Sorted,Insert,64,5229100
+50000,4,Sorted,Delete,64,5387400
+50000,4,B-Tree,Insert,64,334600
+50000,4,B-Tree,Delete,64,234400
+50000,4,B+ Tree,Insert,64,271400
+50000,4,B+ Tree,Delete,64,527200
+50000,4,ParkingService,Filter,1,10704800
+50000,4,ParkingService,Add,1,578936100
+50000,4,ParkingService,Availability,1,545441400
+50000,4,ParkingService,Edit,1,476018100
+50000,4,ParkingService,Remove,1,460500600
+50000,5,Linear,Build,1,506200
+50000,5,Sorted,Build,1,504500
+50000,5,Sorted,Sort,1,14119300
+50000,5,B-Tree,Build,1,62553200
+50000,5,B+ Tree,Build,1,108254200
+50000,5,B+ Tree,Composite build,1,163056800
+50000,5,Sorted,Composite build,1,32964900
+50000,5,Linear,Hit,512,92650600
+50000,5,Sorted,Hit,512,428800
+50000,5,B-Tree,Hit,512,891200
+50000,5,B+ Tree,Hit,512,1215100
+50000,5,Linear,Miss,512,185833300
+50000,5,Sorted,Miss,512,404100
+50000,5,B-Tree,Miss,512,1054600
+50000,5,B+ Tree,Miss,512,1138200
+50000,5,Linear,Mixed,512,137239900
+50000,5,Sorted,Mixed,512,430700
+50000,5,B-Tree,Mixed,512,982300
+50000,5,B+ Tree,Mixed,512,1214200
+50000,5,ParkingService,Mixed,512,1662600
+50000,5,Linear,Small,12,21171400
+50000,5,Sorted,Small,12,134600
+50000,5,B+ Tree,Small,12,302000
+50000,5,Linear,Medium,12,20171200
+50000,5,Sorted,Medium,12,495300
+50000,5,B+ Tree,Medium,12,1679400
+50000,5,Linear,Large,12,28620100
+50000,5,Sorted,Large,12,4528900
+50000,5,B+ Tree,Large,12,11374900
+50000,5,Linear,Insert,64,883900
+50000,5,Linear,Delete,64,24755800
+50000,5,Sorted,Insert,64,27638900
+50000,5,Sorted,Delete,64,14381100
+50000,5,B-Tree,Insert,64,290800
+50000,5,B-Tree,Delete,64,276000
+50000,5,B+ Tree,Insert,64,576700
+50000,5,B+ Tree,Delete,64,1050100
+50000,5,ParkingService,Filter,1,15032100
+50000,5,ParkingService,Add,1,892518000
+50000,5,ParkingService,Availability,1,950099000
+50000,5,ParkingService,Edit,1,864440600
+50000,5,ParkingService,Remove,1,881170600
+100000,1,Linear,Build,1,1612200
+100000,1,Sorted,Build,1,1554300
+100000,1,Sorted,Sort,1,48162100
+100000,1,B-Tree,Build,1,227797600
+100000,1,B+ Tree,Build,1,405619600
+100000,1,B+ Tree,Composite build,1,563425300
+100000,1,Sorted,Composite build,1,154449700
+100000,1,Linear,Hit,512,184189400
+100000,1,Sorted,Hit,512,387400
+100000,1,B-Tree,Hit,512,946100
+100000,1,B+ Tree,Hit,512,1193700
+100000,1,Linear,Miss,512,348724300
+100000,1,Sorted,Miss,512,494800
+100000,1,B-Tree,Miss,512,1316300
+100000,1,B+ Tree,Miss,512,1311500
+100000,1,Linear,Mixed,512,284442700
+100000,1,Sorted,Mixed,512,425400
+100000,1,B-Tree,Mixed,512,1084100
+100000,1,B+ Tree,Mixed,512,1239600
+100000,1,ParkingService,Mixed,512,1411100
+100000,1,Linear,Small,12,44324100
+100000,1,Sorted,Small,12,204200
+100000,1,B+ Tree,Small,12,528200
+100000,1,Linear,Medium,12,44400500
+100000,1,Sorted,Medium,12,1175700
+100000,1,B+ Tree,Medium,12,2983400
+100000,1,Linear,Large,12,51489100
+100000,1,Sorted,Large,12,14241700
+100000,1,B+ Tree,Large,12,35606500
+100000,1,Linear,Insert,64,2713100
+100000,1,Linear,Delete,64,51242400
+100000,1,Sorted,Insert,64,34660200
+100000,1,Sorted,Delete,64,30053000
+100000,1,B-Tree,Insert,64,371800
+100000,1,B-Tree,Delete,64,288800
+100000,1,B+ Tree,Insert,64,477500
+100000,1,B+ Tree,Delete,64,1148100
+100000,1,ParkingService,Filter,1,30009600
+100000,1,ParkingService,Add,1,1942689600
+100000,1,ParkingService,Availability,1,1830798800
+100000,1,ParkingService,Edit,1,1872405300
+100000,1,ParkingService,Remove,1,1818406900
+100000,2,Linear,Build,1,1384000
+100000,2,Sorted,Build,1,1385300
+100000,2,Sorted,Sort,1,32693600
+100000,2,B-Tree,Build,1,176410700
+100000,2,B+ Tree,Build,1,334513300
+100000,2,B+ Tree,Composite build,1,515856100
+100000,2,Sorted,Composite build,1,93065700
+100000,2,Linear,Hit,512,177372000
+100000,2,Sorted,Hit,512,359700
+100000,2,B-Tree,Hit,512,887200
+100000,2,B+ Tree,Hit,512,1199500
+100000,2,Linear,Miss,512,333345400
+100000,2,Sorted,Miss,512,485800
+100000,2,B-Tree,Miss,512,1100400
+100000,2,B+ Tree,Miss,512,1327400
+100000,2,Linear,Mixed,512,259014900
+100000,2,Sorted,Mixed,512,425800
+100000,2,B-Tree,Mixed,512,875800
+100000,2,B+ Tree,Mixed,512,1386700
+100000,2,ParkingService,Mixed,512,1720200
+100000,2,Linear,Small,12,42393100
+100000,2,Sorted,Small,12,205400
+100000,2,B+ Tree,Small,12,542700
+100000,2,Linear,Medium,12,37766400
+100000,2,Sorted,Medium,12,1149300
+100000,2,B+ Tree,Medium,12,3463800
+100000,2,Linear,Large,12,54896700
+100000,2,Sorted,Large,12,11241500
+100000,2,B+ Tree,Large,12,26230200
+100000,2,Linear,Insert,64,1776100
+100000,2,Linear,Delete,64,47227500
+100000,2,Sorted,Insert,64,29420100
+100000,2,Sorted,Delete,64,27995500
+100000,2,B-Tree,Insert,64,304700
+100000,2,B-Tree,Delete,64,328400
+100000,2,B+ Tree,Insert,64,396300
+100000,2,B+ Tree,Delete,64,944200
+100000,2,ParkingService,Filter,1,34085600
+100000,2,ParkingService,Add,1,2021181600
+100000,2,ParkingService,Availability,1,1857301000
+100000,2,ParkingService,Edit,1,1814245800
+100000,2,ParkingService,Remove,1,1941977500
+100000,3,Linear,Build,1,1727600
+100000,3,Sorted,Build,1,1570500
+100000,3,Sorted,Sort,1,38370000
+100000,3,B-Tree,Build,1,177754900
+100000,3,B+ Tree,Build,1,385394400
+100000,3,B+ Tree,Composite build,1,635222300
+100000,3,Sorted,Composite build,1,143362100
+100000,3,Linear,Hit,512,195187500
+100000,3,Sorted,Hit,512,510800
+100000,3,B-Tree,Hit,512,1044500
+100000,3,B+ Tree,Hit,512,1662200
+100000,3,Linear,Miss,512,405220100
+100000,3,Sorted,Miss,512,536900
+100000,3,B-Tree,Miss,512,1194000
+100000,3,B+ Tree,Miss,512,1454200
+100000,3,Linear,Mixed,512,298149000
+100000,3,Sorted,Mixed,512,420300
+100000,3,B-Tree,Mixed,512,1053500
+100000,3,B+ Tree,Mixed,512,1500900
+100000,3,ParkingService,Mixed,512,1592200
+100000,3,Linear,Small,12,44542700
+100000,3,Sorted,Small,12,201500
+100000,3,B+ Tree,Small,12,505400
+100000,3,Linear,Medium,12,47452700
+100000,3,Sorted,Medium,12,1073700
+100000,3,B+ Tree,Medium,12,3759300
+100000,3,Linear,Large,12,60359200
+100000,3,Sorted,Large,12,10749800
+100000,3,B+ Tree,Large,12,31394800
+100000,3,Linear,Insert,64,2999100
+100000,3,Linear,Delete,64,53253900
+100000,3,Sorted,Insert,64,34131900
+100000,3,Sorted,Delete,64,35431800
+100000,3,B-Tree,Insert,64,308700
+100000,3,B-Tree,Delete,64,436000
+100000,3,B+ Tree,Insert,64,451000
+100000,3,B+ Tree,Delete,64,883700
+100000,3,ParkingService,Filter,1,35593100
+100000,3,ParkingService,Add,1,1948300800
+100000,3,ParkingService,Availability,1,1974345500
+100000,3,ParkingService,Edit,1,1882799300
+100000,3,ParkingService,Remove,1,1800613600
+100000,4,Linear,Build,1,1004500
+100000,4,Sorted,Build,1,1227200
+100000,4,Sorted,Sort,1,46648000
+100000,4,B-Tree,Build,1,170974200
+100000,4,B+ Tree,Build,1,311955200
+100000,4,B+ Tree,Composite build,1,503886700
+100000,4,Sorted,Composite build,1,92514000
+100000,4,Linear,Hit,512,191961500
+100000,4,Sorted,Hit,512,509300
+100000,4,B-Tree,Hit,512,1212000
+100000,4,B+ Tree,Hit,512,1343600
+100000,4,Linear,Miss,512,377984900
+100000,4,Sorted,Miss,512,419800
+100000,4,B-Tree,Miss,512,1158400
+100000,4,B+ Tree,Miss,512,1395800
+100000,4,Linear,Mixed,512,267751500
+100000,4,Sorted,Mixed,512,414600
+100000,4,B-Tree,Mixed,512,944200
+100000,4,B+ Tree,Mixed,512,1463300
+100000,4,ParkingService,Mixed,512,1620400
+100000,4,Linear,Small,12,43416900
+100000,4,Sorted,Small,12,556100
+100000,4,B+ Tree,Small,12,755900
+100000,4,Linear,Medium,12,39270100
+100000,4,Sorted,Medium,12,822000
+100000,4,B+ Tree,Medium,12,3314600
+100000,4,Linear,Large,12,47825700
+100000,4,Sorted,Large,12,9723400
+100000,4,B+ Tree,Large,12,24831900
+100000,4,Linear,Insert,64,1444000
+100000,4,Linear,Delete,64,31615500
+100000,4,Sorted,Insert,64,19760300
+100000,4,Sorted,Delete,64,19471900
+100000,4,B-Tree,Insert,64,214600
+100000,4,B-Tree,Delete,64,237400
+100000,4,B+ Tree,Insert,64,308700
+100000,4,B+ Tree,Delete,64,695500
+100000,4,ParkingService,Filter,1,27863500
+100000,4,ParkingService,Add,1,1732358300
+100000,4,ParkingService,Availability,1,1698730000
+100000,4,ParkingService,Edit,1,1717941500
+100000,4,ParkingService,Remove,1,1807168000
+100000,5,Linear,Build,1,1462800
+100000,5,Sorted,Build,1,1309300
+100000,5,Sorted,Sort,1,39215700
+100000,5,B-Tree,Build,1,191509800
+100000,5,B+ Tree,Build,1,364358100
+100000,5,B+ Tree,Composite build,1,559960000
+100000,5,Sorted,Composite build,1,103848800
+100000,5,Linear,Hit,512,197210800
+100000,5,Sorted,Hit,512,611800
+100000,5,B-Tree,Hit,512,1358000
+100000,5,B+ Tree,Hit,512,1377300
+100000,5,Linear,Miss,512,387089000
+100000,5,Sorted,Miss,512,542100
+100000,5,B-Tree,Miss,512,1127000
+100000,5,B+ Tree,Miss,512,1537300
+100000,5,Linear,Mixed,512,292221900
+100000,5,Sorted,Mixed,512,351600
+100000,5,B-Tree,Mixed,512,1009100
+100000,5,B+ Tree,Mixed,512,1241100
+100000,5,ParkingService,Mixed,512,1499600
+100000,5,Linear,Small,12,45368600
+100000,5,Sorted,Small,12,148500
+100000,5,B+ Tree,Small,12,457800
+100000,5,Linear,Medium,12,46090800
+100000,5,Sorted,Medium,12,1012300
+100000,5,B+ Tree,Medium,12,3291500
+100000,5,Linear,Large,12,51439300
+100000,5,Sorted,Large,12,10933100
+100000,5,B+ Tree,Large,12,28916900
+100000,5,Linear,Insert,64,2456200
+100000,5,Linear,Delete,64,43746400
+100000,5,Sorted,Insert,64,34615200
+100000,5,Sorted,Delete,64,39546000
+100000,5,B-Tree,Insert,64,276100
+100000,5,B-Tree,Delete,64,226600
+100000,5,B+ Tree,Insert,64,331100
+100000,5,B+ Tree,Delete,64,762600
+100000,5,ParkingService,Filter,1,29627800
+100000,5,ParkingService,Add,1,1977950600
+100000,5,ParkingService,Availability,1,1738901700
+100000,5,ParkingService,Edit,1,1904716600
+100000,5,ParkingService,Remove,1,1579023700

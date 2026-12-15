@@ -40,6 +40,11 @@ test("account lifecycle, role boundaries and private record ownership",async t=>
   assert.equal((await call("auth/me",200,{cookie:a})).data.user.id,user.id);
   await call("auth/me",401,{cookie:"parking_session="+"0".repeat(64)});
   await call("state",403,{cookie:a});
+  await call("benchmarks",401);
+  await call("benchmarks",403,{cookie:a});
+  const measurements=await call("benchmarks",200,{cookie:admin});
+  assert.ok(Array.isArray(measurements.data.results));
+  await post("benchmarks",404,{},admin);
   await call("parking",403,{method:"POST",body:{},cookie:admin,extra:{origin:"https://other.example"}});
   await call("parking",403,{method:"POST",body:{},cookie:admin,extra:{"X-Parking-Request":""}});
   await post("parking",403,{},a);

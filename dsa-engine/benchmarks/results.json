@@ -1,0 +1,1704 @@
+{
+  "environment": {
+    "cpu": "Intel(R) Core(TM) Ultra 7 155U · 14 logical processors",
+    "os": "Windows_NT 10.0.26300 x64",
+    "compiler": "g++ (Rev5, Built by MSYS2 project) 16.1.0",
+    "flags": "-std=c++17 -O3 -DNDEBUG -pthread",
+    "memory": "Per-index allocations, process RSS and peak RSS unavailable"
+  },
+  "dataset_sizes": [
+    1000,
+    10000,
+    50000,
+    100000
+  ],
+  "methodology": "steady_clock · One warmup and five independent trials. Median of batch averages. Dataset seed 81073 + size, query seed 19273 + trial. Output checks run outside timing.",
+  "results": [
+    {
+      "size": 1000,
+      "algorithm": "Linear",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2200,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 10300,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Sort",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 141800,
+      "workload": "Sort copied IDs in place"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B-Tree",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 345400,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 509700,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Composite build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 691000,
+      "workload": "Build ordered availability key and ID pairs, including sorting"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Composite build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 226300,
+      "workload": "Build ordered availability key and ID pairs, including sorting"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Linear",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1652.5390625,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 103.3203125,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B-Tree",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 146.2890625,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 173.828125,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Linear",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3230.2734375,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 100.1953125,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B-Tree",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 133.0078125,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 138.8671875,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Linear",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2354.6875,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 98.6328125,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B-Tree",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 132.03125,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 144.53125,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 1000,
+      "algorithm": "ParkingService",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 217.96875,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Linear",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 11116.666666666666,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 800,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1266.6666666666667,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Linear",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 10691.666666666666,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 933.3333333333334,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1533.3333333333333,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Linear",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 15975,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2291.6666666666665,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 5608.333333333333,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Linear",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 200,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Linear",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3764.0625,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 990.625,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "Sorted",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 984.375,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B-Tree",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 615.625,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B-Tree",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 356.25,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 879.6875,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 1000,
+      "algorithm": "B+ Tree",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 698.4375,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 1000,
+      "algorithm": "ParkingService",
+      "operation": "Filter",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 84500,
+      "workload": "Available slots on floor 3"
+    },
+    {
+      "size": 1000,
+      "algorithm": "ParkingService",
+      "operation": "Add",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3246700,
+      "workload": "Add EV slot"
+    },
+    {
+      "size": 1000,
+      "algorithm": "ParkingService",
+      "operation": "Availability",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3165900,
+      "workload": "Mark added slot occupied"
+    },
+    {
+      "size": 1000,
+      "algorithm": "ParkingService",
+      "operation": "Edit",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3497600,
+      "workload": "Change hourly rate"
+    },
+    {
+      "size": 1000,
+      "algorithm": "ParkingService",
+      "operation": "Remove",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3231100,
+      "workload": "Remove added slot"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Linear",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 88300,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 88000,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Sort",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2581100,
+      "workload": "Sort copied IDs in place"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B-Tree",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 6769600,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 10665700,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Composite build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 10823300,
+      "workload": "Build ordered availability key and ID pairs, including sorting"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Composite build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3573600,
+      "workload": "Build ordered availability key and ID pairs, including sorting"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Linear",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 20385.9375,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 271.09375,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B-Tree",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 648.046875,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1011.1328125,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Linear",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 35530.2734375,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 266.40625,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B-Tree",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 602.5390625,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 882.8125,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Linear",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 29241.40625,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 301.5625,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B-Tree",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 632.8125,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 873.6328125,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 10000,
+      "algorithm": "ParkingService",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1061.71875,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Linear",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 145125,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2800,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 5783.333333333333,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Linear",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 143591.66666666666,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 7841.666666666667,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 17758.333333333332,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Linear",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 171208.33333333334,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 22758.333333333332,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 74258.33333333333,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Linear",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1365.625,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Linear",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 40318.75,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 11820.3125,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "Sorted",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 14428.125,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B-Tree",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3198.4375,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B-Tree",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 882.8125,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2610.9375,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 10000,
+      "algorithm": "B+ Tree",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2373.4375,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 10000,
+      "algorithm": "ParkingService",
+      "operation": "Filter",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1295600,
+      "workload": "Available slots on floor 3"
+    },
+    {
+      "size": 10000,
+      "algorithm": "ParkingService",
+      "operation": "Add",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 60117400,
+      "workload": "Add EV slot"
+    },
+    {
+      "size": 10000,
+      "algorithm": "ParkingService",
+      "operation": "Availability",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 60475300,
+      "workload": "Mark added slot occupied"
+    },
+    {
+      "size": 10000,
+      "algorithm": "ParkingService",
+      "operation": "Edit",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 56614200,
+      "workload": "Change hourly rate"
+    },
+    {
+      "size": 10000,
+      "algorithm": "ParkingService",
+      "operation": "Remove",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 62685200,
+      "workload": "Remove added slot"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Linear",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 462900,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 480100,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Sort",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 13135500,
+      "workload": "Sort copied IDs in place"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B-Tree",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 37208500,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 60940300,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Composite build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 100956200,
+      "workload": "Build ordered availability key and ID pairs, including sorting"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Composite build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 25484600,
+      "workload": "Build ordered availability key and ID pairs, including sorting"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Linear",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 101649.21875,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 476.5625,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B-Tree",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1109.375,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1593.75,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Linear",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 185518.5546875,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 420.703125,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B-Tree",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1054.1015625,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1502.734375,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Linear",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 133899.609375,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 423.2421875,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B-Tree",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1036.328125,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1469.7265625,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 50000,
+      "algorithm": "ParkingService",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1539.453125,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Linear",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 910983.3333333334,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 8333.333333333334,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 21400,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Linear",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 811408.3333333334,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 18891.666666666668,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 76783.33333333333,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Linear",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1167275,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 240158.33333333334,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 683916.6666666666,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Linear",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 8678.125,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Linear",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 195528.125,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 81704.6875,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "Sorted",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 46431.25,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B-Tree",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2454.6875,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B-Tree",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2918.75,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 4240.625,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 50000,
+      "algorithm": "B+ Tree",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 6315.625,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 50000,
+      "algorithm": "ParkingService",
+      "operation": "Filter",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 9797300,
+      "workload": "Available slots on floor 3"
+    },
+    {
+      "size": 50000,
+      "algorithm": "ParkingService",
+      "operation": "Add",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 519735100,
+      "workload": "Add EV slot"
+    },
+    {
+      "size": 50000,
+      "algorithm": "ParkingService",
+      "operation": "Availability",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 481504100,
+      "workload": "Mark added slot occupied"
+    },
+    {
+      "size": 50000,
+      "algorithm": "ParkingService",
+      "operation": "Edit",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 490172400,
+      "workload": "Change hourly rate"
+    },
+    {
+      "size": 50000,
+      "algorithm": "ParkingService",
+      "operation": "Remove",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 462203500,
+      "workload": "Remove added slot"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Linear",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1462800,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1385300,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Sort",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 39215700,
+      "workload": "Sort copied IDs in place"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B-Tree",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 177754900,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 364358100,
+      "workload": "Construct from shuffled IDs, excluding vector sort"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Composite build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 559960000,
+      "workload": "Build ordered availability key and ID pairs, including sorting"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Composite build",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 103848800,
+      "workload": "Build ordered availability key and ID pairs, including sorting"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Linear",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 374924.8046875,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 994.7265625,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B-Tree",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2040.0390625,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Hit",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2624.21875,
+      "workload": "Existing IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Linear",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 738251.7578125,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 966.40625,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B-Tree",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2262.5,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Miss",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2726.171875,
+      "workload": "Absent IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Linear",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 555552.1484375,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 820.8984375,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B-Tree",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1970.8984375,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2708.3984375,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 100000,
+      "algorithm": "ParkingService",
+      "operation": "Mixed",
+      "batch": 512,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3109.765625,
+      "workload": "Alternating hits and misses"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Linear",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3693675,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 17016.666666666668,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Small",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 44016.666666666664,
+      "workload": "Inclusive composite range returning 0.1%"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Linear",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 3700041.6666666665,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 89475,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Medium",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 276216.6666666667,
+      "workload": "Inclusive composite range returning 1%"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Linear",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 4290758.333333333,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 911091.6666666666,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Large",
+      "batch": 12,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 2409741.6666666665,
+      "workload": "Inclusive composite range returning 10%"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Linear",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 38378.125,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Linear",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 737929.6875,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 533310.9375,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "Sorted",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 469578.125,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B-Tree",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 4760.9375,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B-Tree",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 4512.5,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Insert",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 6192.1875,
+      "workload": "Unique interleaved IDs"
+    },
+    {
+      "size": 100000,
+      "algorithm": "B+ Tree",
+      "operation": "Delete",
+      "batch": 64,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 13807.8125,
+      "workload": "Remove inserted IDs by value"
+    },
+    {
+      "size": 100000,
+      "algorithm": "ParkingService",
+      "operation": "Filter",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 30009600,
+      "workload": "Available slots on floor 3"
+    },
+    {
+      "size": 100000,
+      "algorithm": "ParkingService",
+      "operation": "Add",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1948300800,
+      "workload": "Add EV slot"
+    },
+    {
+      "size": 100000,
+      "algorithm": "ParkingService",
+      "operation": "Availability",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1830798800,
+      "workload": "Mark added slot occupied"
+    },
+    {
+      "size": 100000,
+      "algorithm": "ParkingService",
+      "operation": "Edit",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1872405300,
+      "workload": "Change hourly rate"
+    },
+    {
+      "size": 100000,
+      "algorithm": "ParkingService",
+      "operation": "Remove",
+      "batch": 1,
+      "repetitions": 5,
+      "unit": "ns/op",
+      "median": 1807168000,
+      "workload": "Remove added slot"
+    }
+  ],
+  "limitations": [
+    "Synthetic data, fixed execution order and one machine. System load and cache state affect timings.",
+    "ID vector construction excludes sorting. Composite builds include sorting. B+ Tree ID lookups use a dedicated ID index.",
+    "Service writes include consistency checks and staged rebuilds. HTTP, journal and PostgreSQL time are excluded.",
+    "Small, medium and large ranges return 0.1%, 1% and 10% of records. Results are materialized, then checked as sets."
+  ]
+}

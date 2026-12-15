@@ -25,4 +25,4 @@ Enqueue and cancellation are explicit. Dispatch scans in arrival order, skipping
 
 ## Integration status
 
-The React dashboard calls Express on the same origin. Express sends validated commands to a long-running C++ worker and persists successful commands in PostgreSQL. Restarting the worker replays committed commands to rebuild the custom indexes. Local integration tests exercise embedded PostgreSQL. Live Neon verification requires a configured connection. Authentication and benchmarks remain future milestones.
+The React dashboard calls Express on the same origin. Express sends validated commands to a long-running C++ worker and persists successful commands in PostgreSQL. Restarting the worker replays committed commands to rebuild the custom indexes. Local integration tests exercise embedded PostgreSQL. Live Neon verification requires a configured connection. The administrator dashboard exposes [offline DSA benchmarks](BENCHMARKS.md) through an authenticated read-only endpoint.

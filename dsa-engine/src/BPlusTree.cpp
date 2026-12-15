@@ -25,7 +25,8 @@ bool BPlusTree::insert(const std::string& key, const std::string& value) {
     leaf->keys.insert(found, key);
     leaf->values.insert(leaf->values.begin() + static_cast<std::ptrdiff_t>(index), value);
     if (leaf->keys.size() >= order_) split_leaf(path, leaf);
-    rebuild_separators(root_);
+    // A key below a non-leftmost subtree minimum would have been routed left.
+    // Splits refresh their own separators in insert_in_parent.
     return true;
 }
 
@@ -43,7 +44,8 @@ void BPlusTree::remove(const std::string& key) {
         return;
     }
     rebalance_after_remove(path, leaf);
-    rebuild_separators(root_);
+    // Merged parents have already been refreshed and popped from the path.
+    for (auto it = path.rbegin(); it != path.rend(); ++it) rebuild_separators(*it);
 }
 
 std::vector<std::string> BPlusTree::range_query(const std::string& start_key, const std::string& end_key) const {
@@ -82,7 +84,6 @@ std::string BPlusTree::first_key(const Node* node) {
 
 void BPlusTree::rebuild_separators(Node* node) {
     if (!node || node->is_leaf) return;
-    for (Node* child : node->children) rebuild_separators(child);
     node->keys.clear();
     for (std::size_t i = 1; i < node->children.size(); ++i) node->keys.push_back(first_key(node->children[i]));
 }
@@ -134,11 +135,15 @@ void BPlusTree::rebalance_after_remove(std::vector<Node*>& path, Node* node) {
         if (left && left->keys.size() > minimum) {
             if (node->is_leaf) { node->keys.insert(node->keys.begin(), left->keys.back()); node->values.insert(node->values.begin(), left->values.back()); left->keys.pop_back(); left->values.pop_back(); }
             else { node->children.insert(node->children.begin(), left->children.back()); left->children.pop_back(); }
+            rebuild_separators(left);
+            rebuild_separators(node);
             break;
         }
         if (right && right->keys.size() > minimum) {
             if (node->is_leaf) { node->keys.push_back(right->keys.front()); node->values.push_back(right->values.front()); right->keys.erase(right->keys.begin()); right->values.erase(right->values.begin()); }
             else { node->children.push_back(right->children.front()); right->children.erase(right->children.begin()); }
+            rebuild_separators(right);
+            rebuild_separators(node);
             break;
         }
         if (left) {
@@ -150,6 +155,7 @@ void BPlusTree::rebalance_after_remove(std::vector<Node*>& path, Node* node) {
             else node->children.insert(node->children.end(), right->children.begin(), right->children.end());
             parent->children.erase(parent->children.begin() + static_cast<std::ptrdiff_t>(index + 1)); delete right;
         }
+        rebuild_separators(left ? left : node);
         rebuild_separators(parent); node = parent; path.pop_back();
     }
     if (root_ && !root_->is_leaf && root_->children.size() == 1) { Node* old_root = root_; root_ = root_->children.front(); old_root->children.clear(); delete old_root; }

@@ -68,3 +68,6 @@ if(BUILD_TESTING)
     add_test(NAME charging_service_test COMMAND charging_service_test)
     add_test(NAME parking_application_test COMMAND parking_application_test)
 endif()
+
+add_executable(parkvolt_benchmark EXCLUDE_FROM_ALL benchmarks/benchmark.cpp)
+target_link_libraries(parkvolt_benchmark PRIVATE smart_parking_trees)

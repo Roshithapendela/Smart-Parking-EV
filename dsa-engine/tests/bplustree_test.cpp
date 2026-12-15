@@ -1,3 +1,5 @@
+#include <random>
+#include <algorithm>
 #include "BPlusTree.hpp"
 
 #include <cassert>
@@ -38,6 +40,26 @@ void verify_tree(const smart_parking::BPlusTree& tree,
 }  // namespace
 
 int main() {
+    // Exercise separator updates after deep splits and cascading merges.
+    std::mt19937 rng(4271);
+    for (int order : {3,4,5,8}) {
+        smart_parking::BPlusTree index(order);
+        std::vector<std::string> entries;
+        for (int i=0;i<2000;++i) entries.push_back(std::to_string(10000+i));
+        std::shuffle(entries.begin(),entries.end(),rng);
+        for (const auto& id : entries) assert(index.insert(id,id));
+        std::shuffle(entries.begin(),entries.end(),rng);
+        for (size_t i=0;i<entries.size();++i) {
+            index.remove(entries[i]);
+            assert(!index.search(entries[i]));
+            if (i%37==0) {
+                std::vector<std::string> remaining(entries.begin()+i+1,entries.end());
+                std::sort(remaining.begin(),remaining.end());
+                assert(index.range_query("","Z")==remaining);
+                for (const auto& id : remaining) assert(index.search(id));
+            }
+        }
+    }
     // Empty tree behaviour and invalid ranges.
     smart_parking::BPlusTree tree(4);
     assert(!tree.search(key(10)));
