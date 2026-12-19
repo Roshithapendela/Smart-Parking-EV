@@ -1,4 +1,6 @@
 const copy = {
+  payment:["ParkVolt test payment confirmed","Payment confirmed","Your test receipt is available in Billing. No real money was collected.","Open billing"],
+  refund:["ParkVolt test refund confirmed","Refund confirmed","Stripe confirmed the test refund. No real funds moved.","Open billing"],
   reset: [
     "Reset your ParkVolt password",
     "Choose a new password",
@@ -94,12 +96,12 @@ export function render(
   const reset = kind === "reset";
   if (reset && !preview && !/^[a-f0-9]{64}$/.test(token || ""))
     throw Error("Missing reset token");
-  const link = origin + (reset ? "/#/reset/" + token : "/#/customer");
+  const link = origin + (reset ? "/#/reset/" + token : (["refund","payment"].includes(kind)?"/#/billing":"/#/customer"));
   const label = preview
     ? "TEST PREVIEW • No action required"
     : reset
       ? "ACCOUNT SECURITY"
-      : kind === "confirmed" || kind === "upcoming"
+      : ["refund","payment"].includes(kind)?"TEST BILLING":kind === "confirmed" || kind === "upcoming"
         ? "PARKING"
         : "EV CHARGING";
   const textContent = [

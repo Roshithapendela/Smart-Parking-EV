@@ -1,3 +1,4 @@
+import {recordBilling} from "./pricing.js";
 import {reconcile,recordChanges,publish} from "./lifecycle.js";
 import {project} from "./projections.js";
 import {applyMigrations} from "./migrations.js";
@@ -147,6 +148,7 @@ async function execute(op,args,owner,prepare){
       ensureWorker();
       cursor=saved.rows[0].id;
       await project(client,name,values,(key,params)=>{ensureWorker();return send(encode(key,params));},delta);
+      await recordBilling(client,name,values,delta,op==="tick"?(args[0]??now):now);
       await recordChanges(client,name,values,delta);
       changed=true;
       return delta;

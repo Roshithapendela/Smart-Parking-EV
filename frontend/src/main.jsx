@@ -28,6 +28,8 @@ import {
 document.documentElement.dataset.theme =
   localStorage.getItem("parkvolt.theme") || "light";
 import {Calendar, Locate, Coordinates} from "./visits.jsx";
+import {Billing} from "./billing.jsx";
+import {Wallet} from "lucide-react";
 const pages = [
   ["Overview", "Overview", "Home", House],
   ["Parking", "Parking management", "Find parking", SquareParking],
@@ -37,6 +39,7 @@ const pages = [
   ["Charging", "EV charging", "EV charging", PlugZap],
   ["Queue", "Waiting queue", "My waiting requests", ListOrdered],
   ["Analytics", "Analytics", null, ChartColumn],
+  ["Billing","Revenue","Billing",Wallet],
   ["Garage", null, "My Garage", CarFront],
   ["Account", null, "My profile", UserRound],
   ["Users", "User management", null, Users],
@@ -47,7 +50,7 @@ import { CarFront, Users } from "lucide-react";
 const labels = {
   id: "ID",
   floor: "Floor",
-  rate: "Hourly rate (cents)",
+  rate: "Hourly rate (paise)",
   ev: "EV capable",
   slot: "Slot ID",
   customer: "Customer ID",
@@ -227,8 +230,8 @@ function Filters({ parking, apply, report, floors }) {
             </label>
             {[
               ["floor", "Filter floor"],
-              ["minRate", "Min rate (¢)"],
-              ["maxRate", "Max rate (¢)"],
+              ["minRate", "Min rate (paise)"],
+              ["maxRate", "Max rate (paise)"],
             ].map(([k, label]) => (
               <label key={k}>
                 {label}
@@ -303,7 +306,7 @@ const duration = (r) => Math.ceil((r.end - r.start) / 60) + " min";
 function Dashboard() {
   const { user, logout } = useAuth(),
     admin = user.role === "ADMIN";
-  const [tab, setTab] = useState("Overview"),
+  const [tab, setTab] = useState(!preview&&location.hash==="#/billing"?"Billing":"Overview"),
     [data, setData] = useState(null);
   const [syncError, setSyncError] = useState("");
   const [error, report] = useState(""),
@@ -364,7 +367,7 @@ function Dashboard() {
         ...(admin ? { slots: "parking" } : {}),
       },
       Queue: { queue: "experience/queue" },
-      Calendar:{}, Garage: {cars:"vehicles"}, Account:{profile:"account"}, Users:{}, Technical: {},
+      Billing:{},Calendar:{}, Garage: {cars:"vehicles"}, Account:{profile:"account"}, Users:{}, Technical: {},
     };
     let timer;
     async function load(background = false) {
@@ -674,7 +677,7 @@ function Dashboard() {
         <nav>
           {pages
             .filter(
-              (p) => p[admin ? 1 : 2] && !(preview && ["Calendar","Garage","Account","Users","Technical"].includes(p[0])),
+              (p) => p[admin ? 1 : 2] && !(preview && ["Billing","Calendar","Garage","Account","Users","Technical"].includes(p[0])),
             )
             .map(([key, a, c, Icon]) => (
               <button
@@ -788,6 +791,7 @@ function Dashboard() {
                   analytics={tab === "Analytics"}
                 />
               )}
+              {tab==="Billing"&&<Billing admin={admin} revision={revision}/>}
               {tab==="Calendar" && <Calendar admin={admin} revision={revision} refresh={refresh} run={run}/>}
               {tab==="Layout" && admin && !preview && data.map?.bays?.length>0 && <Coordinates key={query} map={data.map} refresh={refresh}/>}
               {tab==="Garage" && data.cars && <Garage cars={data.cars} refresh={refresh}/>}

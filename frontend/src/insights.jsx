@@ -236,7 +236,7 @@ export function Layout({ slots: matches, open }) {
                     <Car />
                   )}
                   <Badge value={status(s)} />
-                  {s.rate}¢ / hr
+                  {s.rate} paise / hr
                 </button>
               ))}
           </div>
@@ -260,7 +260,7 @@ export function Technical() {
         </p>
         <h3>B+ Tree · availability</h3>
         <p>
-          Keys combine availability | padded floor | padded hourly cents | slot
+          Keys combine availability | padded floor | padded hourly paise | slot
           ID. A prefix scan takes O(log n + k) for k index matches. The service
           then verifies records and filters rates. Writes update affected keys.
         </p>

@@ -327,7 +327,7 @@ export function BayDetails({ bay: b, children }) {
           <i />
           {b.state}
         </span>
-        <h2>{b.id}</h2>Floor {b.floor} · {b.rate}¢ / hour
+        <h2>{b.id}</h2>Floor {b.floor} · {b.rate} paise / hour
       </div>
       <dl>
         <dt>EV compatible</dt>

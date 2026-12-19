@@ -201,6 +201,10 @@ function Verifier({ refresh }) {
 }
 
 const steps = ["Date & time", "Vehicle", "Floor", "Space", "Review"];
+function formatEstimate(seconds,rate){
+  const paise=(BigInt(seconds)*BigInt(rate)+1800n)/3600n;
+  return String(paise/100n)+"."+String(paise%100n).padStart(2,"0");
+}
 function Booking({ day, floors, filter, done, revision }) {
   const initial = new Date(
     Math.max(+dateAt(day) + 9 * 3600000, Date.now() + 60000),
@@ -341,7 +345,7 @@ function Booking({ day, floors, filter, done, revision }) {
                     aria-pressed={space?.id === s.id}
                     onClick={() => select(s)}
                   >
-                    {s.id} · {(s.rate / 100).toFixed(2)}/hr {s.ev ? "EV" : ""}
+                    {s.id} · INR {(s.rate / 100).toFixed(2)}/hr {s.ev ? "EV" : ""}
                   </button>
                 ))}
               </div>
@@ -370,8 +374,8 @@ function Booking({ day, floors, filter, done, revision }) {
             {when(args.start)} – {when(args.end)}
           </p>
           <b>
-            Estimated cost ·{" "}
-            {(((args.end - args.start) * space.rate) / 360000).toFixed(2)}
+            Base estimate (INR) ·{" "}
+            {formatEstimate(args.end-args.start,space.rate)}
           </b>
         </section>
       )}

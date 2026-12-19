@@ -15,10 +15,14 @@ app.use((_req,res,next)=>{
   res.set({"X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin","Content-Security-Policy":"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"});
   next();
 });
+import {billing} from "./routes/billing.js";
+import {webhook} from "./services/stripe.js";
+app.post("/api/stripe/webhook",express.raw({type:"application/json",limit:"512kb",inflate:false}),webhook);
 app.use(express.json({ limit: "1mb" }));
 app.use("/api", healthRouter);
 app.use("/api",sameOrigin);
 app.use("/api/auth",auth);
+app.use("/api/billing",billing);
 import {members} from "./routes/members.js";
 import {visits} from "./routes/visits.js";
 app.use("/api",visits);

@@ -65,7 +65,7 @@ try {
   await button("Add slot").click();
   await page.getByLabel("ID", { exact: true }).fill("Browser-EV");
   await page.getByLabel("Floor", { exact: true }).fill("1");
-  await page.getByLabel("Hourly rate (cents)").fill("150");
+  await page.getByLabel("Hourly rate (paise)").fill("150");
   await page.getByLabel("EV capable").check();
   await form("Add slot").getByRole("button").click();
   await page.getByRole("cell", { name: "Browser-EV", exact: true }).waitFor();
@@ -78,7 +78,7 @@ try {
   await button("Details").click();
   await button("Edit").click();
   const editor = form("Save Browser-EV");
-  await editor.getByLabel("Hourly rate (cents)").fill("300");
+  await editor.getByLabel("Hourly rate (paise)").fill("300");
   await editor.getByRole("button").click();
   await page.getByRole("cell", { name: "300", exact: true }).waitFor();
   await page.getByLabel("Search slot ID").fill("Browser-EV");

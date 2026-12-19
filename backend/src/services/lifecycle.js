@@ -13,7 +13,7 @@ export async function notify(db, customer, kind, id, message) {
  VALUES($1,$2,$3,$4) ON CONFLICT(customer,kind,record_id) DO NOTHING RETURNING id`,
     [customer, kind, id, message],
   );
-  if(result.rows.length && ["confirmed","upcoming","charged","allocated"].includes(kind)){
+  if(result.rows.length && ["confirmed","upcoming","charged","allocated","payment","refund"].includes(kind)){
     const config=settings();
     if(config)await db.query(`UPDATE parkvolt.notifications SET email_status='pending', email_due=now()
       WHERE id=$1 AND EXISTS(SELECT FROM parking_users WHERE id::text=$2 AND role='CUSTOMER'
