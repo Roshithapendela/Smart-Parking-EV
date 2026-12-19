@@ -11,12 +11,12 @@ export const digest=value=>createHash("sha256").update(value).digest("hex");
 export async function migrate(){
   await accountTransaction(applyMigrations);
 }
-function emailValue(email){
+export function emailValue(email){
   if(typeof email!=="string"||email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email.trim())||email.split("@").length!==2)
     throw new ServiceError(400,"Enter a valid email address");
   return email.trim().toLowerCase();
 }
-async function hash(password,salt){
+export async function hash(password,salt){
   return derive(password,salt,64,{N:131072,r:8,p:1,maxmem:192*1024*1024});
 }
 export async function prepareAccount({name,email,password}){
@@ -55,6 +55,8 @@ export async function login(email,password,oldToken){
   if(!row||!timingSafeEqual(actual,Buffer.from(expected,"hex"))||row.status!=="ACTIVE")throw new ServiceError(401,"Invalid email or password");
   const token=randomBytes(32).toString("hex");
   await accountTransaction(async db=>{
+    const active=await db.query("SELECT id FROM parking_users WHERE id=$1 AND password_hash=$2 AND status='ACTIVE' FOR UPDATE",[row.id,row.password_hash]);
+    if(!active.rows.length)throw new ServiceError(401,"Invalid email or password");
     await db.query("DELETE FROM parking_sessions WHERE digest=$1 OR expires_at<=now()",[digest(oldToken)]);
     await db.query("INSERT INTO parking_sessions VALUES($1,$2,now()+interval '8 hours')",[digest(token),row.id]);
     await db.query("DELETE FROM parking_auth_limits WHERE key=$1",[digest("account:"+email)]);

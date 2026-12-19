@@ -1,0 +1,98 @@
+.memberGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.member,
+.motor {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.member h2,
+.motor h2,
+.member h3,
+.motor p {
+  margin: 0;
+}
+.member h2,
+.motor p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.member h2 svg,
+.motor p svg {
+  color: var(--green);
+}
+.member small,
+.motor p {
+  color: var(--muted);
+}
+.member input,
+.member select {
+  width: 100%;
+  min-width: 0;
+}
+.member label,
+.person > div {
+  min-width: 0;
+  flex: 1;
+}
+.member .row {
+  align-items: end;
+  flex-wrap: wrap;
+}
+.member .person {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  align-items: center;
+}
+.showroom {
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 65% 35%, #37566a, #0d182b);
+  height: 210px;
+}
+.showroom:before {
+  content: "";
+  position: absolute;
+  inset: 20% 6%;
+  border-block: 2px solid #ffffff35;
+  transform: rotate(-12deg);
+}
+.showroom .vehicle {
+  width: 108px;
+  height: 206px;
+  transform: rotate(78deg);
+  filter: drop-shadow(6px 12px 8px #0008);
+}
+.showroom strong {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  background: white;
+  color: #132139;
+  letter-spacing: 2px;
+  border-radius: 5px;
+  padding: 3px 10px;
+  border-left: 5px solid var(--accent);
+}
+aside {
+  overflow-y: auto;
+}
+@media (max-width: 640px) {
+  .member .row label,
+  .person > div {
+    flex-basis: 100%;
+  }
+  .memberGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

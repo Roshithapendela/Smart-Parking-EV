@@ -185,8 +185,8 @@ export function reconcileWithPreview(prepare,clock){
 export function availableNow(op,args){
   return serialize(()=>execute(op,args,null,"availableNow"));
 }
-export function engine(op,args=[],owner){
-  return serialize(()=>execute(op,args,owner));
+export function engine(op,args=[],owner,prepare){
+  return serialize(()=>execute(op,args,owner,prepare));
 }
 
 // Share the embedded database connection and its transaction queue with the worker journal.

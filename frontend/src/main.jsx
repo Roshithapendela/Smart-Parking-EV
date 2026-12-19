@@ -35,9 +35,13 @@ const pages = [
   ["Charging", "EV charging", "EV charging", PlugZap],
   ["Queue", "Waiting queue", "My waiting requests", ListOrdered],
   ["Analytics", "Analytics", null, ChartColumn],
+  ["Garage", null, "My Garage", CarFront],
+  ["Account", null, "My profile", UserRound],
+  ["Users", "User management", null, Users],
   ["Technical", "Engine performance", null, Network],
 ];
-const connectors = ["CCS", "CCS1", "CCS2", "CHAdeMO", "Type1", "Type2", "NACS"];
+import { Garage, Profile, Directory, VehicleChoice, connectors } from "./members.jsx";
+import { CarFront, Users } from "lucide-react";
 const labels = {
   id: "ID",
   floor: "Floor",
@@ -57,6 +61,7 @@ function Form({
   route,
   run,
   slots,
+  customerForm,
   evOnly = false,
   initial = {},
   method,
@@ -76,6 +81,7 @@ function Form({
         body[key] = Number(val);
       else body[key] = val;
     }
+    if(data.get("vehicleId")) body.vehicleId=data.get("vehicleId");
     if (route === "charging/allocate")
       body.start = Math.floor(Date.now() / 1000);
     if (
@@ -129,6 +135,7 @@ function Form({
   return (
     <form aria-label={title} onSubmit={submit}>
       <div className="fields">
+        {customerForm && <VehicleChoice route={route} initial={initial}/>}
         {fields.map((key) => (
           <label key={key}>
             {labels[key]}
@@ -348,7 +355,7 @@ function Dashboard() {
         ...(admin ? { slots: "parking" } : {}),
       },
       Queue: { queue: "experience/queue" },
-      Technical: {},
+      Garage: {cars:"vehicles"}, Account:{profile:"account"}, Users:{}, Technical: {},
     };
     let timer;
     async function load(background = false) {
@@ -542,6 +549,7 @@ function Dashboard() {
         title={row ? "Save " + row.id : name}
         fields={fields}
         slots={data.map ? [{ id: modal.initial?.slot }] : data.slots || []}
+        customerForm={!admin && !preview && ["reservations","charging/allocate","queue"].includes(route)}
         evOnly={route === "chargers"}
         initial={row || modal.initial || {}}
         method={row ? "PUT" : "POST"}
@@ -621,6 +629,7 @@ function Dashboard() {
             rows={rows}
             columns={[
               ["id", "Booking"],
+              ...(!admin ? [["vehicle","Vehicle", r=>r.vehicle?.registration || "—"]] : []),
               ...customer,
               ["slot", "Slot"],
               ["start", "From", (r) => date(r.start)],
@@ -656,7 +665,7 @@ function Dashboard() {
         <nav>
           {pages
             .filter(
-              (p) => (admin || p[2]) && !(preview && p[0] === "Technical"),
+              (p) => p[admin ? 1 : 2] && !(preview && ["Garage","Account","Users","Technical"].includes(p[0])),
             )
             .map(([key, a, c, Icon]) => (
               <button
@@ -769,6 +778,9 @@ function Dashboard() {
                   analytics={tab === "Analytics"}
                 />
               )}
+              {tab==="Garage" && data.cars && <Garage cars={data.cars} refresh={refresh}/>}
+              {tab==="Account" && data.profile && <Profile profile={data.profile}/>}
+              {tab==="Users" && <Directory revision={revision}/>}
               {tab === "Technical" && <Technical />}
               {tab === "Charging" && (
                 <Charging live={data.live} action={action} />
@@ -888,6 +900,7 @@ function Dashboard() {
                     }))}
                     columns={[
                       ["id", "Session"],
+              ...(!admin ? [["vehicle","Vehicle", r=>r.vehicle?.registration || "—"]] : []),
                       ...customer,
                       ["charger", "Charger"],
                       ["start", "Started", (r) => date(r.start)],
@@ -992,7 +1005,7 @@ function Dashboard() {
                       <dd>
                         {["start", "end"].includes(key)
                           ? date(value)
-                          : String(value)}
+                          : key==="vehicle" ? [value.registration,value.brand,value.model].join(" · ") : String(value)}
                       </dd>
                     </React.Fragment>
                   ))}

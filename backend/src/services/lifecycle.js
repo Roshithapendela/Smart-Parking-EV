@@ -1,3 +1,4 @@
+import {settings} from "./brevo.js";
 import { EventEmitter } from "node:events";
 
 // Only invalidations leave the process. Clients read details using their own session.
@@ -12,6 +13,12 @@ export async function notify(db, customer, kind, id, message) {
  VALUES($1,$2,$3,$4) ON CONFLICT(customer,kind,record_id) DO NOTHING RETURNING id`,
     [customer, kind, id, message],
   );
+  if(result.rows.length && ["confirmed","upcoming","charged","allocated"].includes(kind)){
+    const config=settings();
+    if(config)await db.query(`UPDATE parkvolt.notifications SET email_status='pending', email_due=now()
+      WHERE id=$1 AND EXISTS(SELECT FROM parking_users WHERE id::text=$2 AND role='CUSTOMER'
+      AND status='ACTIVE' AND email=ANY($3::text[]))`,[result.rows[0].id,customer,[...config.recipients]]);
+  }
   return result.rows.length;
 }
 export async function recordChanges(db, op, args, changes) {

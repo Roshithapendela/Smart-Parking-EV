@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 
-const migrations=["001_accounts.sql","002_facility.sql","003_lifecycle.sql"].map(file=>
+const migrations=["001_accounts.sql","002_facility.sql","003_lifecycle.sql","004_members.sql","005_notification_email.sql"].map(file=>
   readFileSync(new URL("../../database/migrations/"+file,import.meta.url),"utf8"));
 
 export async function applyMigrations(db){

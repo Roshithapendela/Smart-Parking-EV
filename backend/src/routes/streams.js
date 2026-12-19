@@ -59,7 +59,7 @@ streams.get("/notifications", authenticated, async (req, res) => {
         await db.query(
           `
  SELECT (SELECT count(*)::int FROM parkvolt.notifications WHERE customer=$1 AND read_at IS NULL) unread,
- ARRAY(SELECT to_jsonb(n)-'customer' FROM parkvolt.notifications n
+ ARRAY(SELECT to_jsonb(n)-'customer'-'email_status'-'email_due'-'email_attempts' FROM parkvolt.notifications n
  WHERE customer=$1 AND ($2::bigint IS NULL OR id<$2) ORDER BY id DESC LIMIT 50) items`,
           [req.user.id, before ?? null],
         )

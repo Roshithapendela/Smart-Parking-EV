@@ -97,7 +97,7 @@ try{
     const client=await getDatabasePool().connect();
     try{assert.equal(client.connection.stream.authorized,true);}finally{client.release();}
     await migrate();
-    assert.deepEqual((await sql("SELECT version FROM parking_migrations ORDER BY version")).map(r=>r.version),[1,2]);
+    assert.deepEqual((await sql("SELECT version FROM parking_migrations ORDER BY version")).map(r=>r.version),[1,2,3,4,5]);
     assert.equal((await sql("SELECT count(*) AS n FROM parking_engine_events"))[0].n,"0");
     console.log("PASS verified TLS, migrations and empty journal");
     await closeDatabasePool();

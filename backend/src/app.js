@@ -19,6 +19,8 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/api", healthRouter);
 app.use("/api",sameOrigin);
 app.use("/api/auth",auth);
+import {members} from "./routes/members.js";
+app.use("/api",members);
 app.use("/api", facility);
 app.use((err,_req,res,next)=>err instanceof ServiceError?res.status(err.status).json({error:{message:err.message}}):next(err));
 app.use(express.static(fileURLToPath(new URL("../../frontend/dist/", import.meta.url))));

@@ -14,10 +14,16 @@ import {
 import { date } from "./insights.jsx";
 import "./styles/facility.css";
 
-function Vehicle({ electric, bay = "" }) {
+const palette = new Map(Object.entries({
+    silver:"#cbd5e1", white:"#fafafa", black:"#263140", blue:"#2974e6",
+    red:"#db3341", grey:"#828da0", gray:"#828da0", green:"#138572", gold:"#dcad50"
+  }));
+
+export function Vehicle({ electric, colour, bay = "" }) {
   const hash = [...bay].reduce((v, c) => (v * 31 + c.charCodeAt(0)) >>> 0, 0);
   const kind = electric ? "EV" : ["Sedan", "SUV", "Hatchback"][hash % 3];
-  const paint = [
+  const custom = colour && palette.get(colour.toLowerCase());
+  const paint = custom || [
     "#d8e4f1",
     "#de594c",
     "#839ab6",
@@ -36,7 +42,7 @@ function Vehicle({ electric, bay = "" }) {
                 key={i}
                 offset={i / 4}
                 stopColor={
-                  electric
+                  electric && !custom
                     ? ["#1547a6", "#82caff", "#3082ff", "#69bbff", "#194bba"][i]
                     : i === 0
                       ? c

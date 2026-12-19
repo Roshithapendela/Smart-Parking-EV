@@ -1,3 +1,4 @@
+import {attachVehicle,withCars} from "./members.js";
 import {streams} from "./streams.js";
 import {facilityView} from "../services/facilityView.js";
 import {benchmarks} from "../services/benchmarks.js";
@@ -48,7 +49,7 @@ for(const [route,op,keys] of actions){
       if(!types[key](v))throw new ServiceError(400,"Invalid "+key);
       return v;
     });
-    await engine(op,args,isCustomer(req)&&["book","cancelBooking","cancelWait"].includes(op)?req.user.id:null);
+    await engine(op,args,isCustomer(req)&&["book","cancelBooking","cancelWait"].includes(op)?req.user.id:null,attachVehicle(req,op,args));
     res.json({ok:true});
   });
 }
@@ -84,14 +85,14 @@ facility.get("/chargers",authenticated,async(req,res)=>{
 });
 for(const [route,op,key] of [["reservations","getBookings","bookings"],["charging/sessions","getSessions","sessions"],["queue","getWaiting","waiting"]]){
   facility.get("/"+route,authenticated,async(req,res)=>{query(req,[]);const rows=(await engine(op))[key];
-  const visible=isCustomer(req)?rows.filter(r=>r.customer===req.user.id):rows;
+  const visible=isCustomer(req)?await withCars(req.user,key,rows.filter(r=>r.customer===req.user.id)):rows;
   res.json(key==="sessions"?visible.map(s=>({...s,overdue:s.status==="active"&&s.end<=Date.now()/1000})):visible);});
 }
 for(const [route,op,key] of [["parking","getSlot","slots"],["chargers","getCharger","chargers"],["reservations","getBooking","bookings"]]){
   facility.get("/"+route+"/:id",authenticated,async(req,res)=>{
     const row=(await engine(op,[validate("id",req.params.id)]))[key][0];
     if(isCustomer(req)&&(key==="bookings"?row.customer!==req.user.id:!row.available))throw new ServiceError(404,"Record not found");
-    res.json(row);
+    res.json(key==="bookings"?(await withCars(req.user,key,[row]))[0]:row);
   });
 }
 for(const [method,path,op,fields] of [

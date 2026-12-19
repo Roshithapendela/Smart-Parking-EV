@@ -64,6 +64,7 @@ export async function api(route, body, method = body ? "POST" : "GET") {
   return json;
 }
 const home = (user) => (user.role === "ADMIN" ? "/admin" : "/customer");
+import { Recovery } from "./members.jsx";
 export function Access({ children }) {
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(true),
@@ -157,6 +158,10 @@ export function Access({ children }) {
       </main>
     );
   if (!user && ["/", "/how"].includes(path)) return <Landing />;
+  if(path==="/forgot"||path.startsWith("/reset/"))return <main className="auth"><header><Brand/><Theme/></header>
+  <Recovery key={path} token={path.split("/")[2]} done={()=>{
+    setUser(null);history.replaceState(null,"","#/login");setPath("/login");setError("Password updated. Sign in again.");
+  }}/></main>;
   if (!user) {
     const register = path === "/register";
     return (
@@ -214,6 +219,7 @@ export function Access({ children }) {
             {register ? "Register" : "Sign in"}
           </button>
         </form>
+        {!register && !preview && <a href="#/forgot">Forgot password?</a>}
         <a href={register ? "#/login" : "#/register"}>
           {register ? "Sign in" : "Create account"}
         </a>
@@ -221,7 +227,7 @@ export function Access({ children }) {
     );
   }
   return (
-    <Auth.Provider value={{ user, logout }}>
+    <Auth.Provider value={{ user, logout, setUser }}>
       {message}
       {children}
     </Auth.Provider>
