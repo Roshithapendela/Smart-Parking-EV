@@ -11,35 +11,31 @@ namespace smart_parking {
 ParkingService::ParkingService() : ids_(std::make_unique<BTree>(3)),
     availability_(std::make_unique<BPlusTree>(4)) {}
 
-void ParkingService::commit(std::unordered_map<std::string, ParkingSlot> records) {
+void ParkingService::rebuild_indexes() {
     auto ids = std::make_unique<BTree>(3);
     auto availability = std::make_unique<BPlusTree>(4);
-    // Stage a copy of the existing indexes before applying the change.
     for (const auto& entry : records_) {
         ids->insert(entry.first);
         if (!availability->insert(key(entry.second), entry.first))
             throw std::logic_error("duplicate availability index key");
     }
-    for (const auto& entry : records_) {
-        const auto next = records.find(entry.first);
-        if (next == records.end()) {
-            ids->remove(entry.first);
-            availability->remove(key(entry.second));
-        } else if (key(entry.second) != key(next->second)) {
-            availability->remove(key(entry.second));
-        }
-    }
-    for (const auto& entry : records) {
-        const auto previous = records_.find(entry.first);
-        if (previous == records_.end()) ids->insert(entry.first);
-        if (previous == records_.end() || key(previous->second) != key(entry.second)) {
-            if (!availability->insert(key(entry.second), entry.first))
-                throw std::logic_error("duplicate availability index key");
-        }
-    }
-    records_.swap(records);
     ids_.swap(ids);
     availability_.swap(availability);
+}
+
+// Keep records unchanged until both indexes have accepted the mutation.
+// An unrecoverable worker exits so Express can replay the committed journal.
+template<class Mutation>
+void ParkingService::mutate_indexes(Mutation mutation) {
+    try {
+        mutation();
+    } catch (const std::bad_alloc&) {
+        // A partially split raw-pointer node may no longer be safe to traverse.
+        std::terminate();
+    } catch (...) {
+        try { rebuild_indexes(); } catch (...) { std::terminate(); }
+        throw;
+    }
 }
 
 void ParkingService::validate(const ParkingSlot& slot) {
@@ -62,11 +58,14 @@ bool ParkingService::add(const ParkingSlot& slot) {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     validate(slot);
     if (find(slot.id)) return false;
-    if (!indexes_consistent() || records_.count(slot.id) || availability_->search(key(slot)))
-        throw std::logic_error("parking indexes are inconsistent");
-    auto records = records_;
-    records.emplace(slot.id, slot);
-    commit(std::move(records));
+    const auto composite = key(slot);
+    mutate_indexes([&] {
+        ids_->insert(slot.id);
+        if (!ids_->search(slot.id) || !availability_->insert(composite, slot.id))
+            throw std::logic_error("slot index insertion failed");
+        if (!records_.emplace(slot.id, slot).second)
+            throw std::logic_error("duplicate slot record");
+    });
     return true;
 }
 
@@ -92,10 +91,19 @@ bool ParkingService::update(const ParkingSlot& slot) {
             if (entry.second.parking_slot_id == slot.id && entry.second.status == BookingStatus::active) return false;
         }
     }
-    if (!indexes_consistent()) throw std::logic_error("parking indexes are inconsistent");
-    auto records = records_;
-    records.at(slot.id) = slot;
-    commit(std::move(records));
+    const auto old_key = key(*existing);
+    const auto new_key = key(slot);
+    ParkingSlot replacement = slot;
+    auto& record = records_.at(slot.id);
+    if (old_key != new_key) {
+        mutate_indexes([&] {
+            if (!availability_->search(old_key)) throw std::logic_error("missing availability key");
+            availability_->remove(old_key);
+            if (availability_->search(old_key) || !availability_->insert(new_key,slot.id))
+                throw std::logic_error("availability key replacement failed");
+        });
+    }
+    std::swap(record, replacement);
     return true;
 }
 
@@ -111,20 +119,26 @@ bool ParkingService::remove(const std::string& id) {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     auto slot = find(id);
     if (!slot) return false;
-    if (!indexes_consistent()) throw std::logic_error("parking indexes are inconsistent");
     for (const auto& entry : bookings_) {
         if (entry.second.parking_slot_id == id) return false;
     }
-    auto records = records_;
-    records.erase(id);
-    commit(std::move(records));
+    const auto composite = key(*slot);
+    mutate_indexes([&] {
+        if (!availability_->search(composite)) throw std::logic_error("missing availability key");
+        ids_->remove(id);
+        availability_->remove(composite);
+        if (ids_->search(id) || availability_->search(composite))
+            throw std::logic_error("slot index deletion failed");
+    });
+    records_.erase(id);
     return true;
 }
 
 std::vector<ParkingSlot> ParkingService::list() const {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     std::vector<ParkingSlot> result;
-    for (const auto& id : ids_->traverse()) result.push_back(find(id).value());
+    result.reserve(records_.size());
+    for (const auto& id : ids_->traverse()) result.push_back(records_.at(id));
     return result;
 }
 
@@ -167,11 +181,12 @@ std::vector<ParkingSlot> ParkingService::search(std::optional<bool> available,
     }
     const auto ids = availability_->range_query(prefix, upper);
     std::vector<ParkingSlot> result;
+    // The range already identifies candidate IDs. The lock keeps records stable.
     for (const auto& id : ids) {
-        const auto slot = find(id);
-        if (!slot || !availability_->search(key(*slot))) throw std::logic_error("stale availability index");
-        if ((!floor || slot->floor == *floor) && (!min_rate || slot->hourly_rate_cents >= *min_rate) &&
-            (!max_rate || slot->hourly_rate_cents <= *max_rate)) result.push_back(*slot);
+        const auto& slot = records_.at(id);
+        if (available && slot.is_available != *available) throw std::logic_error("stale availability index");
+        if ((!floor || slot.floor == *floor) && (!min_rate || slot.hourly_rate_cents >= *min_rate) &&
+            (!max_rate || slot.hourly_rate_cents <= *max_rate)) result.push_back(slot);
     }
     return result;
 }

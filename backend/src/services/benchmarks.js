@@ -38,11 +38,22 @@ export function validate(data){
       throw Error("Invalid benchmark row");
   }
   if(expected.size)throw Error("Incomplete benchmark run");
+  if(data.resources){
+    const required=new Set(sizes.flatMap(size=>["sync","replay","rss","Working set","Peak working set"].map(op=>size+":"+op)));
+    for(const r of data.resources){
+      if(!required.delete(r.size+":"+r.operation))throw Error("Invalid resource measurement");
+    }
+    if(required.size)throw Error("Missing resource measurement");
+    for(const row of [...data.results,...data.resources]){
+      if(![row.baseline,row.baselineMax,row.median,row.max].every(v=>Number.isFinite(v)&&v>0)||
+         row.max<row.median||row.baselineMax<row.baseline)throw Error("Invalid comparison");
+    }
+  }
   return data;
 }
 export async function benchmarks(req,res){
   try{
-    const content=await readFile(new URL("../../../dsa-engine/benchmarks/results.json",import.meta.url),"utf8");
+    const content=await readFile(new URL("../../../dsa-engine/benchmarks/comparison.json",import.meta.url),"utf8");
     res.json(validate(JSON.parse(content)));
   }catch(error){
     if(error.code==="ENOENT")return res.json({results:[]});

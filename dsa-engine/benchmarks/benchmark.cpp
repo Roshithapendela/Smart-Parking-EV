@@ -1,3 +1,8 @@
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#include <psapi.h>
+#endif
 #include "ParkingService.hpp"
 #include <algorithm>
 #include <chrono>
@@ -18,7 +23,8 @@ struct BenchmarkFixture {
     static void seed(ParkingService& service, const vector<ParkingSlot>& slots) {
         unordered_map<string,ParkingSlot> rows;
         for (const auto& slot : slots) rows.emplace(slot.id,slot);
-        service.commit(move(rows));
+        service.records_ = move(rows);
+        service.rebuild_indexes();
     }
 };
 }
@@ -171,12 +177,20 @@ void run(Trial trial) {
     check(ok && service.find(added.id)->hourly_rate_cents==350);
     trial.time("ParkingService","Remove",1,[&]{ok=service.remove(added.id);});
     check(ok && !service.find(added.id) && service.indexes_consistent());
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS memory{};
+    check(GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof(memory)));
+    if (trial.number) {
+        trial.output << n << ',' << trial.number << ",Process,Working set,1," << memory.WorkingSetSize << '\n';
+        trial.output << n << ',' << trial.number << ",Process,Peak working set,1," << memory.PeakWorkingSetSize << '\n';
+    }
+#endif
 }
 int main(int argc,char** argv){
     if(argc!=2) return 2;
     ofstream out(argv[1]);
     out.exceptions(ios::badbit|ios::failbit);
-    out<<"size,trial,algorithm,operation,batch,total_ns\n";
+    out<<"size,trial,algorithm,operation,batch,total_ns_or_bytes\n";
     for(int n:{1000,10000,50000,100000}){
         for(int i=0;i<=5;++i) run({n,i,out});
         out.flush();

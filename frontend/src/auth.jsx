@@ -1,9 +1,50 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Brand, Theme, Landing } from "./ui.jsx";
 import { Eye, EyeOff } from "lucide-react";
+export const preview =
+  import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === "true";
+const simulation = preview ? import("./mocks/mockApi.js") : null;
+export function DemoControls() {
+  const [module, ready] = useState(null);
+  useEffect(() => {
+    simulation?.then(ready);
+  }, []);
+  if (!module) return null;
+  const { scenario, scenarios, people, user } = module.settings();
+  return (
+    <div className="row demoBar">
+      <b>Demo Mode · ParkVolt Tech Park</b>
+      <select
+        aria-label="Scenario"
+        value={scenario}
+        onChange={(e) => module.change("scenario", e.target.value)}
+      >
+        {scenarios.map((s) => (
+          <option key={s}>{s}</option>
+        ))}
+      </select>
+      <select
+        aria-label="Demo persona"
+        value={user.id}
+        onChange={(e) => module.change("persona", e.target.value)}
+      >
+        {people.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name} {p.vehicle?.id}
+          </option>
+        ))}
+      </select>
+      <small>Changing scenarios resets the simulation.</small>
+    </div>
+  );
+}
 const Auth = createContext(null);
 export const useAuth = () => useContext(Auth);
 export async function api(route, body, method = body ? "POST" : "GET") {
+  if (preview)
+    return structuredClone(
+      await (await simulation).mockApi(route, body, method),
+    );
   const response = await fetch("/api/" + route, {
     method,
     credentials: "same-origin",

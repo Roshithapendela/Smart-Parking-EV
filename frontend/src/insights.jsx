@@ -1,5 +1,6 @@
-import React, {lazy,Suspense} from "react";
-const Performance = lazy(()=>import("./performance.jsx"));
+import { History } from "./history.jsx";
+import React, { lazy, Suspense } from "react";
+const Performance = lazy(() => import("./performance.jsx"));
 import {
   SquareParking,
   CalendarClock,
@@ -31,9 +32,17 @@ export function Bars({ items }) {
     </div>
   ));
 }
-export function Overview({ data, admin, go, analytics }) {
+export function Overview({ data, admin, go, analytics, demo }) {
   const { slots, chargers, sessions, bookings, waiting } = data;
-  const available = slots.filter((s) => s.available).length;
+  const time = Date.now() / 1000;
+  const held = new Set(
+    bookings
+      .filter((b) => b.status === "active" && b.start <= time && time < b.end)
+      .map((b) => b.slot),
+  );
+  const free = (s) => s.available && !held.has(s.id);
+  const available = slots.filter(free).length;
+  const reserved = slots.filter((s) => s.available && held.has(s.id)).length;
   const ready = chargers.filter((c) => c.available).length;
   const active = sessions.filter((s) => s.status === "active").length;
   const repairs = slots.filter((s) => s.maintenance).length;
@@ -93,6 +102,9 @@ export function Overview({ data, admin, go, analytics }) {
               <Zap />
               Find a charger
             </button>
+            <button onClick={() => go("Layout")}>
+              Explore map <ArrowRight />
+            </button>
           </div>
         </section>
       )}
@@ -112,7 +124,13 @@ export function Overview({ data, admin, go, analytics }) {
             <Bars
               items={[
                 ["Available slots", available, slots.length],
-                ["Occupied", slots.length - available - repairs, slots.length],
+                [
+                  "Occupied",
+                  slots.length - available - repairs - reserved - active,
+                  slots.length,
+                ],
+                ["Reserved", reserved, slots.length],
+                ["Charging", active, slots.length],
                 ["Maintenance", repairs, slots.length],
               ]}
             />
@@ -135,7 +153,7 @@ export function Overview({ data, admin, go, analytics }) {
                   const group = slots.filter((s) => s.floor === f);
                   return [
                     "Floor " + f,
-                    group.filter((s) => s.available).length,
+                    group.filter(free).length,
                     group.length,
                   ];
                 })}
@@ -152,6 +170,14 @@ export function Overview({ data, admin, go, analytics }) {
           {repairs} slots under maintenance · {waiting.length} requests waiting
         </p>
       )}
+      {analytics && admin && (
+        <History
+          demo={demo}
+          waiting={waiting}
+          bookings={bookings}
+          sessions={sessions}
+        />
+      )}
       {!analytics && (
         <div className="split">
           {recent(bookings, "Latest reservations by start")}
@@ -162,11 +188,29 @@ export function Overview({ data, admin, go, analytics }) {
     </>
   );
 }
-export function Layout({ slots, open }) {
+export function Layout({ slots: matches, open }) {
+  const [index, setIndex] = React.useState(0);
+  const last = Math.max(0, Math.ceil(matches.length / 24) - 1);
+  const current = Math.min(last, index);
+  const slots = matches.slice(current * 24, current * 24 + 24);
   const floors = [...new Set(slots.map((s) => s.floor))].sort((a, b) => a - b);
   return (
     <section className="panel">
-      <h3>Schematic parking layout</h3>
+      <h3>Matching spaces</h3>
+      {last > 0 && (
+        <div className="row">
+          <button disabled={!current} onClick={() => setIndex(current - 1)}>
+            Previous
+          </button>
+          {current + 1} / {last + 1}
+          <button
+            disabled={current === last}
+            onClick={() => setIndex(current + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
       {!slots.length && <p>No matching slots.</p>}
       {floors.map((floor) => (
         <section key={floor}>
@@ -184,14 +228,17 @@ export function Layout({ slots, open }) {
                     {s.ev && <Zap />}
                     {s.id}
                   </span>
-                  <Car />
+                  {s.maintenance ? (
+                    <TriangleAlert />
+                  ) : s.available ? (
+                    <SquareParking />
+                  ) : (
+                    <Car />
+                  )}
                   <Badge value={status(s)} />
                   {s.rate}¢ / hr
                 </button>
               ))}
-          </div>
-          <div className="lane">
-            <ArrowRight /> Driving lane <ArrowRight />
           </div>
         </section>
       ))}
@@ -201,32 +248,33 @@ export function Layout({ slots, open }) {
 export function Technical() {
   return (
     <>
-    <Suspense fallback={<p role="status">Loading charts…</p>}><Performance/></Suspense>
-    <section className="panel">
-      <h2>Engine indexes</h2>
-      <h3>B-Tree · slot IDs</h3>
-      <p>
-        Exact lookups descend a balanced tree in O(log n). The service checks
-        the associated slot record.
-      </p>
-      <h3>B+ Tree · availability</h3>
-      <p>
-        Keys combine availability | padded floor | padded hourly cents | slot
-        ID. A prefix scan takes O(log n + k) for k index matches. The service
-        then verifies records and filters rates. Writes currently rebuild the
-        indexes.
-      </p>
-      <h3>Reservations</h3>
-      <p>
-        The engine checks active bookings and overlapping charging intervals.
-        Adjacent bookings can share an end and start time.
-      </p>
-      <h3>Queue dispatch</h3>
-      <p>
-        Requests are considered in arrival order. A skipped request keeps its
-        place when no compatible charger is free.
-      </p>
-    </section>
+      <Suspense fallback={<p role="status">Loading charts…</p>}>
+        <Performance />
+      </Suspense>
+      <section className="panel">
+        <h2>Engine indexes</h2>
+        <h3>B-Tree · slot IDs</h3>
+        <p>
+          Exact lookups descend a balanced tree in O(log n). The service checks
+          the associated slot record.
+        </p>
+        <h3>B+ Tree · availability</h3>
+        <p>
+          Keys combine availability | padded floor | padded hourly cents | slot
+          ID. A prefix scan takes O(log n + k) for k index matches. The service
+          then verifies records and filters rates. Writes update affected keys.
+        </p>
+        <h3>Reservations</h3>
+        <p>
+          The engine checks active bookings and overlapping charging intervals.
+          Adjacent bookings can share an end and start time.
+        </p>
+        <h3>Queue dispatch</h3>
+        <p>
+          Requests are considered in arrival order. A skipped request keeps its
+          place when no compatible charger is free.
+        </p>
+      </section>
     </>
   );
 }

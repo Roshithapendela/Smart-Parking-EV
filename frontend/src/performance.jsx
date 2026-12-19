@@ -39,6 +39,38 @@ function Comparison({title,rows}){
   </section>;
 }
 
+const resourceNames={
+  sync:"Slot projection · PGlite",
+  replay:"Journal replay · events",
+  rss:"Node + PGlite RSS",
+  "Working set":"C++ working set",
+  "Peak working set":"C++ peak working set"
+};
+function display(row,value){
+  if(row.algorithm==="Storage"&&row.operation!=="rss")return format(value*1e6);
+  if(resourceNames[row.operation])return (value/1048576).toFixed(1)+" MiB";
+  return format(value);
+}
+function Changes({title,rows}){
+  const labels=["Operation","Before","After","Reduction","Ratio","Max before","Max after"];
+  return <section className="panel comparison">
+    <h3>{title}</h3>
+    <div className="scroll"><table>
+      <thead><tr>{labels.map(label=><th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{rows.map(r=>{
+        const percent=100*(r.baseline-r.median)/r.baseline;
+        const ratio=r.baseline/r.median;
+        const name=resourceNames[r.operation]||r.algorithm+" · "+r.operation;
+        const values=[name,display(r,r.baseline),display(r,r.median),
+          percent.toFixed(percent>99?4:1)+"%",ratio.toLocaleString(undefined,{maximumFractionDigits:2})+"×",
+          display(r,r.baselineMax),display(r,r.max)];
+        return <tr key={name}>{values.map((value,i)=><td key={labels[i]} data-label={labels[i]} className={i===3?(percent>=0?"available":"occupied"):""}>{value}</td>)}</tr>;
+      })}</tbody>
+    </table></div>
+    <small>Before and after are medians. Ratio = before ÷ after. Negative reductions indicate increases. Max is the slowest trial average.</small>
+  </section>;
+}
+
 export default function Performance(){
   const [report,setReport]=useState(null),[error,setError]=useState("");
   const [size,setSize]=useState(100000),[algorithm,setAlgorithm]=useState("All"),[operation,setOperation]=useState("All");
@@ -63,9 +95,15 @@ export default function Performance(){
         <label>Operation<select value={operation} onChange={e=>setOperation(e.target.value)}>{values("operation").map(a=><option key={a}>{a}</option>)}</select></label>
       </div>
     </section>
+    {report.resources&&<>
+      <Changes title="Service latency · before and after" rows={report.results.filter(r=>r.size===size&&r.algorithm==="ParkingService")}/>
+      <Changes title="Storage and memory" rows={report.resources.filter(r=>r.size===size)}/>
+      <p>Storage uses three trials. Projection size counts slots. Replay size counts journal events with one slot and empty dispatches. Memory includes the entire test process. Algorithm and operation filters apply to the index and service details below.</p>
+    </>}
     {rows.length?<><div className="metrics">
       {[["Records",size.toLocaleString()],["Measurements",rows.length],["Timed trials",rows.reduce((n,r)=>n+r.repetitions,0)]].map(([label,value])=><section className="panel" key={label}>{label}<strong>{value}</strong></section>)}
     </div>
+    {report.resources&&<Changes title="Selected measurements" rows={rows}/>}
     <div className="charts">{groups.map(([title,ops])=>{
       const subset=rows.filter(r=>ops.includes(r.operation)&&(title==="ParkingService")===(r.algorithm==="ParkingService"));
       return subset.length?<Comparison key={title} title={title} rows={subset}/>:null;
@@ -78,6 +116,6 @@ export default function Performance(){
       <thead><tr>{["Structure","Lookup","Insert","Delete","Range"].map(k=><th key={k}>{k}</th>)}</tr></thead>
       <tbody>{complexity.map(row=><tr key={row[0]}>{row.map((cell,i)=><td key={i} data-label={["Structure","Lookup","Insert","Delete","Range"][i]}>{cell}</td>)}</tr>)}</tbody>
     </table></div>
-    <p>Textbook bounds assume fixed node capacity and k returned keys. This B+ implementation can spend O(log² n) refreshing separators during cascading updates. ParkingService copies records and rebuilds both trees on writes.</p></section>
+    <p>Textbook bounds assume fixed node capacity and k returned keys. This B+ implementation can spend O(log² n) refreshing separators during cascading updates. ParkingService updates affected keys under lock. Deletion still scans booking history.</p></section>
   </>;
 }

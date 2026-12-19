@@ -1,5 +1,9 @@
 # ParkVolt index and service benchmarks
 
+## Version history
+
+This page records the historical Milestone 8 run at commit 1dd5a53. Its CSV and JSON are preserved. The current dashboard uses comparison.json. See [Milestone 9](PERFORMANCE_OPTIMIZATION.md) for the new workloads and results. Use a separate checkout of 1dd5a53 to reproduce the original run without replacing artifacts.
+
 ## Reproduce the published run
 
 From the repository root in PowerShell, with g++ and Node on PATH, run the following commands. Keep the compiler and reporting machine the same. The report generator reads compiler and hardware metadata on the reporting machine. Stop on any nonzero exit code.
@@ -24,7 +28,7 @@ dsa-engine/build/release/parkvolt_benchmark dsa-engine/benchmarks/raw.csv
 node dsa-engine/benchmarks/report.mjs
 ~~~
 
-Use the [raw elapsed nanoseconds](../dsa-engine/benchmarks/raw.csv) to audit the [JSON medians](../dsa-engine/benchmarks/results.json). The API reads only that fixed JSON file, checks the complete matrix and requires an administrator session. In ParkVolt open Engine performance. An absent file yields an empty state and a malformed file yields an error. Running the server or opening the page never launches the executable.
+Use the [raw elapsed nanoseconds](../dsa-engine/benchmarks/raw.csv) to audit the [JSON medians](../dsa-engine/benchmarks/results.json). The original API read that fixed JSON file, checks the complete matrix and requires an administrator session. In ParkVolt open Engine performance. An absent file yields an empty state and a malformed file yields an error. Running the server or opening the page never launches the executable.
 
 ## Workload
 

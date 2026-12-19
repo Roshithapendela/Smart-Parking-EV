@@ -19,12 +19,16 @@ function emailValue(email){
 async function hash(password,salt){
   return derive(password,salt,64,{N:131072,r:8,p:1,maxmem:192*1024*1024});
 }
-export async function createAccount({name,email,password},role="CUSTOMER"){
+export async function prepareAccount({name,email,password}){
   email=emailValue(email);
   if(typeof name!=="string"||!name.trim()||name.length>100||typeof password!=="string"||password.length<15||Buffer.byteLength(password)>256)
     throw new ServiceError(400,"Enter a name and a password of at least 15 characters and at most 256 bytes");
   const salt=randomBytes(16).toString("hex");
   const encoded="scrypt1$"+salt+"$"+(await hash(password,salt)).toString("hex");
+  return {name:name.trim(),email,encoded};
+}
+export async function createAccount(fields,role="CUSTOMER"){
+  const {name,email,encoded}=await prepareAccount(fields);
   await migrate();
   return accountTransaction(async db=>{
     const result=await db.query("INSERT INTO parking_users(id,name,email,password_hash,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(email) DO NOTHING RETURNING "+publicFields,[randomUUID(),name.trim(),email,encoded,role]);

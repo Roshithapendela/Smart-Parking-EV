@@ -50,3 +50,5 @@ yarn-error.log*
 !.env.example
 *.pem
 *.key
+
+backend/.demo-data/

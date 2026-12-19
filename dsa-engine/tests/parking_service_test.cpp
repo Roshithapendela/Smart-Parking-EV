@@ -1,3 +1,5 @@
+#include <random>
+#include <map>
 #include "ParkingService.hpp"
 
 #include <cassert>
@@ -7,7 +9,25 @@
 
 using namespace smart_parking;
 
+namespace smart_parking {
+struct BenchmarkFixture {
+    static void simulate_duplicate_key(ParkingService& service, const ParkingSlot& slot) {
+        assert(service.availability_->insert(ParkingService::key(slot),slot.id));
+    }
+};
+}
+
 int main() {
+    // Force an insertion failure after the old composite key has been removed.
+    ParkingService fault;
+    assert(fault.add({"fault",true,false,0,10}));
+    ParkingSlot changed{"fault",false,false,0,20};
+    BenchmarkFixture::simulate_duplicate_key(fault,changed);
+    bool rolled_back=false;
+    try { fault.update(changed); } catch (const std::logic_error&) { rolled_back=true; }
+    assert(rolled_back && fault.indexes_consistent());
+    assert(fault.search(true,0,10,10).size()==1 && fault.search(false).empty());
+    assert(fault.update(changed) && fault.indexes_consistent());
     ParkingService service;
     assert(service.indexes_consistent());
     assert(service.add({"A", true, false, 1, 100}));
@@ -67,4 +87,49 @@ int main() {
     assert(larger.list().size() == 20);
     assert(larger.search(true, 8, 500, 500).size() == 20);
     assert(larger.search(false).empty());
+
+    ParkingService randomized;
+    std::map<std::string, smart_parking::ParkingSlot> reference;
+    std::mt19937 rng(909);
+    for (int step=0;step<12000;++step) {
+        const std::string id = "P"+std::to_string(rng()%500);
+        auto found = reference.find(id);
+        bool present = found != reference.end();
+        smart_parking::ParkingSlot slot{id,true,false,int(rng()%5),int(rng()%400)};
+        switch (rng()%5) {
+        case 0:
+            assert(randomized.add(slot)==!present);
+            reference.emplace(id,slot);
+            break;
+        case 1:
+            assert(randomized.remove(id)==present);
+            reference.erase(id);
+            break;
+        case 2:
+            if (present) slot.is_available=!found->second.is_available;
+            assert(randomized.set_availability(id,slot.is_available)==present);
+            if (present) found->second.is_available=slot.is_available;
+            break;
+        case 3:
+            if (present) { slot=found->second; slot.supports_ev_charging=!slot.supports_ev_charging; }
+            [[fallthrough]];
+        default:
+            assert(randomized.update(slot)==present);
+            if (present) found->second=slot;
+        }
+        if (step%61==0) {
+            assert(randomized.indexes_consistent());
+            assert(randomized.list().size()==reference.size());
+            std::set<std::string> matches, expected_ids;
+            for (const auto& row:randomized.search(true,2,50,300)) matches.insert(row.id);
+            for (const auto& [key,row]:reference) {
+                const auto actual=randomized.find(key);
+                assert(actual && actual->floor==row.floor && actual->hourly_rate_cents==row.hourly_rate_cents);
+                assert(actual->supports_ev_charging==row.supports_ev_charging && actual->is_available==row.is_available);
+                if (row.floor==2 && row.is_available && row.hourly_rate_cents>=50 && row.hourly_rate_cents<=300)
+                    expected_ids.insert(key);
+            }
+            assert(matches==expected_ids);
+        }
+    }
 }

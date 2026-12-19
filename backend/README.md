@@ -12,7 +12,7 @@ $env:PARKING_ADMIN_EMAIL = Read-Host "Administrator email"
 $secret = Read-Host "Administrator password" -AsSecureString
 try {
     $env:PARKING_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
-    node scripts/init-admin.js
+    node --env-file-if-exists=.env scripts/init-admin.js
 } finally {
     Remove-Item Env:PARKING_ADMIN_PASSWORD
     $secret.Dispose()

@@ -1,5 +1,7 @@
 # Smart Parking & EV Charging Allocation System
 
+[ParkVolt Tech Park demo and testing guide](docs/DEMO.md) · Five floors, six scenarios and an isolated database seed.
+
 The React dashboard manages parking, reservations and EV charging through Express and a persistent C++17 worker. PostgreSQL stores the command history used to restore the facility after a restart.
 
 ## Run the application
@@ -53,3 +55,7 @@ foreach ($source in (@(Get-Item dsa-engine/src/main.cpp) + @(Get-ChildItem dsa-e
 ```
 
 At the engine checkpoint `6051017`, all six C++ tests and the demo had passed with g++. CMake/CTest verification is pending. For the backend, run `npm test` in `backend/`.
+
+## Performance and recovery
+
+Run npm run build:engine in backend before starting the updated server. This builds parking_worker_v4 with support for tracking every assignment from queue dispatch. Restart the local Express process to load the new integration. The administrator Engine performance page shows offline [before and after measurements](docs/PERFORMANCE_OPTIMIZATION.md). See [benchmark methodology](docs/BENCHMARKS.md) for the original run.

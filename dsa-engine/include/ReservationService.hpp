@@ -16,6 +16,8 @@ public:
     bool uses_parking(const ParkingService& parking) const noexcept;
     bool create(const Booking& booking);
     std::optional<Booking> find(const std::string& id) const;
+    bool check_in(const std::string& id, long long now);
+    bool expire(const std::string& id, long long now);
     bool cancel(const std::string& id);
     bool complete(const std::string& id);
     /** Removes a slot only when this service has no booking history for it. */

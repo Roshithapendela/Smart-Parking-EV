@@ -56,6 +56,21 @@ bool ParkingApplication::create_reservation(const Booking& booking) {
     return reservations_.create(booking);
 }
 
+bool ParkingApplication::check_in(const std::string& id, long long now) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return reservations_.check_in(id, now);
+}
+
+bool ParkingApplication::expire_reservation(const std::string& id, long long now) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return reservations_.expire(id, now);
+}
+
+bool ParkingApplication::complete_reservation(const std::string& id) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return reservations_.complete(id);
+}
+
 bool ParkingApplication::cancel_reservation(const std::string& id) {
     std::lock_guard<std::mutex> lock(mutex_);
     return reservations_.cancel(id);
@@ -100,6 +115,8 @@ bool ParkingApplication::set_available(const std::string& id, bool enabled) {
     if (!slot || slot->under_maintenance) return false;
     for (const auto& item : sessions_)
         if (item.second.slot_id == id && item.second.status == BookingStatus::active) return false;
+    for (const auto& b : reservations_.for_slot(id))
+        if (b.status == BookingStatus::active && b.checked_in) return false;
     return parking_.set_availability(id, enabled);
 }
 

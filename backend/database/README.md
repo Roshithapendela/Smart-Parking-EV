@@ -16,14 +16,14 @@ CREATE DATABASE parkvolt_dev OWNER parkvolt_dev;
 
 Supply DATABASE_URL through the process environment or an ignored backend/.env file. Use the form postgresql://ROLE:ENCODED_PASSWORD@127.0.0.1:5432/parkvolt_dev with percent-encoded credentials. Use a database with the public schema and permission to create tables, indexes, functions, triggers and the parkvolt schema. The application uses a transaction-local public search path.
 
-With environment variables already exported, run npm run migrate followed by npm start. To load an ignored environment file explicitly, run the following commands instead.
+With environment variables already exported, run npm run migrate followed by npm start. The npm start, dev and migrate scripts also load backend/.env when present. Exported environment values take precedence. For an explicit file use these commands.
 
 ~~~sh
 node --env-file=.env scripts/migrate.js
 node --env-file=.env src/server.js
 ~~~
 
-## Neon configuration for a future test
+## Neon configuration
 
 Use a dedicated, empty Neon test database or branch. Store its connection URI as DATABASE_URL in a private process environment or an ignored backend/.env.test. Ensure an inherited DATABASE_URL does not point elsewhere because exported variables take precedence over Node environment files. Use the Neon endpoint hostname and sslmode=verify-full. After checking the target, use the same explicit Node commands above with .env.test. Keep connection strings out of logs, shell history and source control.
 
@@ -35,9 +35,9 @@ Migration 001 creates user accounts, authentication sessions and rate limits. Mi
 
 The migration runner tracks versions in public.parking_migrations under an advisory transaction lock. The migration command also replays earlier events to populate the reporting tables. The old neon-schema.sql is a separate prototype. Its manually created rows are outside journal recovery.
 
-On first facility access, after restart or after a rejected transaction, Express starts a fresh C++ worker and replays committed commands in ID order. This rebuilds the B-Tree for exact slot IDs and B+ Tree for availability. Each later operation catches up under a transaction-level advisory lock. Writes append a command and refresh the derived tables in one transaction. A failed write discards speculative worker state. If the connection drops during COMMIT, check the record before retrying because the outcome may be unknown.
+On first facility access, after restart or after a rejected transaction, Express starts a fresh C++ worker and replays committed commands in ID order. This rebuilds the B-Tree for exact slot IDs and B+ Tree for availability. Each later operation catches up under a transaction-level advisory lock. Writes append a command and apply affected projection rows in one transaction. Recovery replays 128 commands per page and refreshes the complete projection on the first request with history. A failed write discards speculative worker state. If the connection drops during COMMIT, check the record before retrying because the outcome may be unknown.
 
-Replay cost grows with journal length. A reporting refresh rewrites the full facility snapshot and can increase write volume. Treat the journal and projections as private customer data. Direct edits to projections are overwritten on refresh.
+Replay cost grows with journal length. The full recovery refresh rewrites the facility snapshot. Ordinary queue removals renumber affected survivors. Treat the journal and projections as private customer data. Direct edits to projections are overwritten on refresh.
 
 ## Verification
 
@@ -45,4 +45,14 @@ Run npm test for the isolated embedded suite. Run npm run verify:local-pg for th
 
 Local PostgreSQL 18.3 passed repeated migration, HTTP customer registration, parking edits, reservation cancellation, allocation, session release, queue ordering, restart lookup by ID and availability, and persistence checks against the derived tables. A constraint violation after journal insertion tested rollback. The suite also exercised rejected credentials, refused connections, a stalled connection, termination of a test connection during a transaction and subsequent pool recovery.
 
-Neon verification remains pending. The local suite exercises no remote endpoint, Neon TLS handshake, cloud pooling or compute wake-up behavior.
+## Live Neon verification
+
+The dedicated pooled Neon test database passed certificate verification, migrations 001 and 002, API registration, parking edits, reservations, charging, ordered queue persistence, C++ index recovery across processes, forced SQL rollback and reconnect after a test socket interruption. The HTTP registration path and service-level facility commands ran against the same database. Invalid credentials, refused connections and stalled connections were tested separately on local PostgreSQL.
+
+For a fresh dedicated test database set DATABASE_URL in the ignored backend/.env and run the following from backend. The verifier requires an empty journal and leaves test history for inspection. Use a new test branch for another run.
+
+~~~sh
+node --env-file=.env scripts/verify-neon.js --dedicated-test
+~~~
+
+The verifier creates a generated customer, one EV slot, one charger, a cancelled reservation and a completed session. The waiting requests are cancelled after order verification. No admin credentials are generated. Use the admin initializer with the same environment to create a separate operator account.

@@ -1,11 +1,13 @@
+import { LiveInbox, ReservationTime } from "./lifecycle.jsx";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/dashboard.css";
 
-import { Access, api, useAuth } from "./auth.jsx";
+import { Access, api, useAuth, preview, DemoControls } from "./auth.jsx";
 
 import "@fontsource-variable/inter";
 import { Brand, Theme, Table, Modal, Badge } from "./ui.jsx";
+import { Facility, BayDetails, Charging, Queue } from "./facility.jsx";
 import { Overview, Layout, Technical, date, status } from "./insights.jsx";
 import {
   House,
@@ -28,7 +30,7 @@ document.documentElement.dataset.theme =
 const pages = [
   ["Overview", "Overview", "Home", House],
   ["Parking", "Parking management", "Find parking", SquareParking],
-  ["Layout", "Parking layout", null, Map],
+  ["Layout", "Parking layout", "Parking layout", Map],
   ["Reservations", "Reservations", "My reservations", CalendarDays],
   ["Charging", "EV charging", "EV charging", PlugZap],
   ["Queue", "Waiting queue", "My waiting requests", ListOrdered],
@@ -294,6 +296,7 @@ function Dashboard() {
     admin = user.role === "ADMIN";
   const [tab, setTab] = useState("Overview"),
     [data, setData] = useState(null);
+  const [syncError, setSyncError] = useState("");
   const [error, report] = useState(""),
     [notice, notify] = useState("");
   const [busy, setBusy] = useState(false),
@@ -307,6 +310,7 @@ function Dashboard() {
   const [interval, setIntervalValues] = useState({ start: "", end: "" });
   const [period, setPeriod] = useState("All"),
     [timeline, setTimeline] = useState(false);
+  const [day, setDay] = useState("");
   const parking = ["Parking", "Layout"].includes(tab);
   const title = pages.find((row) => row[0] === tab)[admin ? 1 : 2];
   const refresh = () => reload((v) => v + 1);
@@ -314,6 +318,7 @@ function Dashboard() {
     menu(false);
     if (tab === page) return;
     setData(null);
+    setSyncError("");
     filter("");
     report("");
     notify("");
@@ -333,22 +338,25 @@ function Dashboard() {
     const paths = {
       Overview: resources,
       Parking: { slots: "parking?" + query },
-      Layout: {
-        slots: "parking?" + query,
-        ...(query ? { all: "parking" } : {}),
-      },
+      Layout: { map: "experience/layout?" + query },
       Reservations: { bookings: "reservations", slots: "parking" },
       Charging: {
+        live: "experience/charging",
         chargers: "chargers?" + query,
         sessions: "charging/sessions",
         waiting: "queue",
         ...(admin ? { slots: "parking" } : {}),
       },
-      Queue: { waiting: "queue" },
+      Queue: { queue: "experience/queue" },
       Technical: {},
     };
-    async function load() {
-      setLoading(true);
+    let timer;
+    async function load(background = false) {
+      if (!background) setLoading(true);
+      if (background && document.hidden) {
+        timer = setTimeout(() => load(true), 20000);
+        return;
+      }
       try {
         const result =
           admin && ["Overview", "Analytics"].includes(tab)
@@ -363,20 +371,31 @@ function Dashboard() {
               );
         if (current) {
           setData(result);
-          report("");
+          setSyncError("");
+          if (!background) report("");
         }
       } catch (e) {
         if (current) {
-          report(e.message);
-          setData(null);
+          if (background)
+            setSyncError("Refresh failed. Showing the last confirmed records.");
+          else {
+            setSyncError("");
+            report(e.message);
+            setData(null);
+          }
         }
       } finally {
-        if (current) setLoading(false);
+        if (current) {
+          setLoading(false);
+          if (["Layout", "Charging", "Queue"].includes(tab))
+            timer = setTimeout(() => load(true), 90000);
+        }
       }
     }
     load();
     return () => {
       current = false;
+      clearTimeout(timer);
     };
   }, [tab, revision, query, admin]);
   function show(value) {
@@ -438,7 +457,18 @@ function Dashboard() {
   function controls(r) {
     const path = pathFor(r);
     if (tab === "Reservations")
-      return active(r) && action("Cancel", path + "/cancel", {}, "PATCH");
+      return (
+        active(r) &&
+        !r.checked_in && (
+          <>
+            {!preview &&
+              r.start <= Date.now() / 1000 &&
+              r.end > Date.now() / 1000 &&
+              action("Check in", path + "/check-in", {})}
+            {action("Cancel", path + "/cancel", {}, "PATCH")}
+          </>
+        )
+      );
     if (!admin)
       return parking ? (
         <button
@@ -463,7 +493,7 @@ function Dashboard() {
       );
     return (
       <>
-        <button onClick={() => inspect(r, true)}>Edit</button>
+        {!preview && <button onClick={() => inspect(r, true)}>Edit</button>}
         {parking ? (
           <>
             {!r.maintenance &&
@@ -481,6 +511,7 @@ function Dashboard() {
             )}
           </>
         ) : (
+          !preview &&
           action(
             r.enabled ? "Disable" : "Enable",
             path + "/status",
@@ -488,7 +519,7 @@ function Dashboard() {
             "PATCH",
           )
         )}
-        {action("Remove", path, undefined, "DELETE")}
+        {!preview && action("Remove", path, undefined, "DELETE")}
       </>
     );
   }
@@ -510,7 +541,7 @@ function Dashboard() {
       <Form
         title={row ? "Save " + row.id : name}
         fields={fields}
-        slots={data.slots || []}
+        slots={data.map ? [{ id: modal.initial?.slot }] : data.slots || []}
         evOnly={route === "chargers"}
         initial={row || modal.initial || {}}
         method={row ? "PUT" : "POST"}
@@ -522,15 +553,22 @@ function Dashboard() {
   }
   function reservations() {
     const now = Date.now() / 1000;
-    const rows = data.bookings.filter(
-      (r) =>
-        period === "All" ||
-        (period === "Upcoming"
-          ? active(r) && r.start > now
-          : period === "Past"
-            ? r.end <= now
-            : r.status === period),
-    );
+    const rows = data.bookings
+      .filter(
+        (b) =>
+          !day ||
+          (b.start < new Date(day + "T24:00").getTime() / 1000 &&
+            b.end > new Date(day + "T00:00").getTime() / 1000),
+      )
+      .filter(
+        (r) =>
+          period === "All" ||
+          (period === "Upcoming"
+            ? active(r) && r.start > now
+            : period === "Past"
+              ? r.end <= now
+              : r.status === period),
+      );
     return (
       <>
         <div className="row">
@@ -543,11 +581,20 @@ function Dashboard() {
                 "Past",
                 "active",
                 "completed",
+                "expired",
                 "cancelled",
               ].map((v) => (
                 <option key={v}>{v}</option>
               ))}
             </select>
+          </label>
+          <label>
+            Reservation calendar
+            <input
+              type="date"
+              value={day}
+              onChange={(e) => setDay(e.target.value)}
+            />
           </label>
           <button
             aria-pressed={timeline}
@@ -564,7 +611,7 @@ function Dashboard() {
               .map((r) => (
                 <button key={r.id} onClick={() => inspect(r)}>
                   {date(r.start)} → {date(r.end)} · Slot {r.slot} · {r.id}{" "}
-                  {badge(r)}
+                  <ReservationTime record={r} />
                 </button>
               ))}
           </section>
@@ -578,7 +625,7 @@ function Dashboard() {
               ["slot", "Slot"],
               ["start", "From", (r) => date(r.start)],
               ["end", "Until", (r) => date(r.end)],
-              ["status", "Status", badge],
+              ["status", "Status", (r) => <ReservationTime record={r} />],
             ]}
             actions={(r) => (
               <>
@@ -592,7 +639,11 @@ function Dashboard() {
     );
   }
   const customer = admin ? [["customer", "Customer"]] : [];
-  const row = modal?.row;
+  const row =
+    modal?.row && !modal.edit && tab === "Reservations"
+      ? (data?.bookings?.find((b) => b.id === modal.row.id) ?? modal.row)
+      : modal?.row;
+  const bay = data?.map?.bays.find((s) => s.id === modal?.bay?.id);
   const alert = error && <p role="alert">{error}</p>;
   return (
     <div
@@ -604,7 +655,9 @@ function Dashboard() {
         <Brand />
         <nav>
           {pages
-            .filter((p) => admin || p[2])
+            .filter(
+              (p) => (admin || p[2]) && !(preview && p[0] === "Technical"),
+            )
             .map(([key, a, c, Icon]) => (
               <button
                 title={admin ? a : c}
@@ -618,10 +671,12 @@ function Dashboard() {
               </button>
             ))}
         </nav>
-        <button onClick={logout} aria-label="Sign out">
-          <LogOut />
-          <span>Sign out</span>
-        </button>
+        {!preview && (
+          <button onClick={logout} aria-label="Sign out">
+            <LogOut />
+            <span>Sign out</span>
+          </button>
+        )}
       </aside>
       {mobile && (
         <button
@@ -646,6 +701,7 @@ function Dashboard() {
           <ChevronRight />
           {title}
           <div className="spacer" />
+          {!preview && <LiveInbox refresh={refresh} />}
           <Theme />
           <details>
             <summary aria-label="Profile">
@@ -655,11 +711,20 @@ function Dashboard() {
               <b>{user.name}</b>
               <p>{user.email}</p>
               <small>{user.role}</small>
-              <button onClick={logout}>Log out</button>
+              {!preview && <button onClick={logout}>Log out</button>}
             </section>
           </details>
         </header>
         <main>
+          {preview ? (
+            <DemoControls />
+          ) : (
+            user.demo && (
+              <div className="demoBar">
+                Demo Mode · ParkVolt Tech Park · Synthetic facility
+              </div>
+            )
+          )}
           <div className="row heading">
             <h1>
               {!admin && tab === "Overview" ? "Customer dashboard" : title}
@@ -671,11 +736,11 @@ function Dashboard() {
             >
               <RefreshCw />
             </button>
-            {data && parking && admin && add("Add slot")}
+            {data && parking && admin && !preview && add("Add slot")}
             {data && tab === "Reservations" && add("Book slot")}
             {data && tab === "Charging" && (
               <>
-                {admin && add("Add charger")}
+                {admin && !preview && add("Add charger")}
                 {add("Start charging")}
               </>
             )}
@@ -686,6 +751,7 @@ function Dashboard() {
               {notice}
             </p>
           )}
+          {syncError && <p role="alert">{syncError}</p>}
           {!modal && alert}
           {loading && (
             <div role="status" className="skeleton">
@@ -699,23 +765,18 @@ function Dashboard() {
                   data={data}
                   admin={admin}
                   go={go}
+                  demo={preview || user.demo}
                   analytics={tab === "Analytics"}
                 />
               )}
               {tab === "Technical" && <Technical />}
-              {(parking || tab === "Charging") && (
+              {tab === "Charging" && (
+                <Charging live={data.live} action={action} />
+              )}
+              {(tab === "Parking" || tab === "Charging") && (
                 <Filters
                   key={tab}
                   parking={parking}
-                  floors={
-                    tab === "Layout"
-                      ? [
-                          ...new Set(
-                            (data.all || data.slots).map((s) => s.floor),
-                          ),
-                        ]
-                      : null
-                  }
                   apply={(q) => {
                     filter(q);
                     refresh();
@@ -759,9 +820,20 @@ function Dashboard() {
                   </button>
                 </div>
               )}
-              {parking &&
-                (grid || tab === "Layout" ? (
-                  <Layout slots={data.slots} open={inspect} />
+              {tab === "Layout" && (
+                <Facility
+                  demo={preview || user.demo}
+                  map={data.map}
+                  select={(bay) => show({ bay })}
+                  selected={modal?.bay?.id}
+                  navigate={(floor, page) =>
+                    filter(new URLSearchParams({ floor, page }).toString())
+                  }
+                />
+              )}
+              {tab === "Parking" &&
+                (grid ? (
+                  <Layout key={query} slots={data.slots} open={inspect} />
                 ) : (
                   <Table
                     title="Parking slots"
@@ -825,7 +897,11 @@ function Dashboard() {
                         "status",
                         "Status",
                         (r) =>
-                          active(r) ? <Badge value="Charging" /> : badge(r),
+                          active(r) ? (
+                            <Badge value={r.overdue ? "Overdue" : "Charging"} />
+                          ) : (
+                            badge(r)
+                          ),
                       ],
                     ]}
                     actions={
@@ -868,30 +944,11 @@ function Dashboard() {
                       Assign available chargers
                     </button>
                   )}
-                  <Table
-                    ordered
-                    title={
-                      admin
-                        ? "Waiting in arrival order"
-                        : "My requests in arrival order"
-                    }
-                    rows={data.waiting}
-                    columns={[
-                      ["id", "Request"],
-                      ...customer,
-                      ["connector", "Connector"],
-                      ["power", "kW"],
-                      ["energy", "kWh"],
-                      [
-                        "duration",
-                        "Estimated time",
-                        (r) => Math.ceil((r.energy / r.power) * 60) + " min",
-                      ],
-                      ["status", "Status", () => <Badge value="Waiting" />],
-                    ]}
-                    actions={(r) =>
-                      action("Cancel", "queue/cancel", { id: r.id })
-                    }
+                  <Queue
+                    queue={data.queue}
+                    action={action}
+                    admin={admin}
+                    go={go}
                   />
                 </>
               )}
@@ -903,16 +960,30 @@ function Dashboard() {
         <Modal
           key={modal.edit ? "edit" : "view"}
           title={
-            row ? (modal.edit ? "Edit record" : "Record details") : modal.form
+            modal.bay
+              ? "Space " + modal.bay.id
+              : row
+                ? modal.edit
+                  ? "Edit record"
+                  : "Record details"
+                : modal.form
           }
           close={() => {
             if (!busy) show(null);
           }}
-          drawer={row && !modal.edit}
+          drawer={Boolean(modal.bay || (row && !modal.edit))}
         >
           {alert}
           <fieldset disabled={busy}>
-            {row && !modal.edit ? (
+            {modal.bay ? (
+              bay ? (
+                <BayDetails bay={bay}>
+                  {(admin || bay.state === "Available") && controls(bay)}
+                </BayDetails>
+              ) : (
+                <p>This space is no longer on this map.</p>
+              )
+            ) : row && !modal.edit ? (
               <>
                 <dl>
                   {Object.entries(row).map(([key, value]) => (
@@ -929,7 +1000,7 @@ function Dashboard() {
                 <div className="row">{controls(row)}</div>
               </>
             ) : (
-              editor()
+              data && editor()
             )}
           </fieldset>
         </Modal>

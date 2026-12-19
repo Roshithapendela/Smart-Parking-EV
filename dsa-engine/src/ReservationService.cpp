@@ -36,11 +36,34 @@ std::optional<Booking> ReservationService::find(const std::string& id) const {
     return it == parking_.bookings_.end() ? std::nullopt : std::optional<Booking>(it->second);
 }
 
+bool ReservationService::check_in(const std::string& id, long long now) {
+    std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
+    auto it = parking_.bookings_.find(id);
+    if (it == parking_.bookings_.end()) return false;
+    auto& b = it->second;
+    if (b.status != BookingStatus::active || b.checked_in || now < b.start_time || now >= b.end_time) return false;
+    const auto slot = parking_.find(b.parking_slot_id);
+    if (!slot || !slot->is_available || slot->under_maintenance ||
+        !parking_.set_availability(b.parking_slot_id, false)) return false;
+    b.checked_in = true;
+    return true;
+}
+
+bool ReservationService::expire(const std::string& id, long long now) {
+    std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
+    auto it = parking_.bookings_.find(id);
+    if (it == parking_.bookings_.end() || it->second.status != BookingStatus::active ||
+        it->second.checked_in || now < it->second.end_time) return false;
+    it->second.status = BookingStatus::expired;
+    return true;
+}
+
 bool ReservationService::cancel(const std::string& id) {
     require_id(id);
     std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
     auto it = parking_.bookings_.find(id);
     if (it == parking_.bookings_.end() || it->second.status != BookingStatus::active) return false;
+    if (it->second.checked_in) return false;
     it->second.status = BookingStatus::cancelled;
     return true;
 }
@@ -50,6 +73,8 @@ bool ReservationService::complete(const std::string& id) {
     std::lock_guard<std::recursive_mutex> lock(parking_.mutex_);
     auto it = parking_.bookings_.find(id);
     if (it == parking_.bookings_.end() || it->second.status != BookingStatus::active) return false;
+    // Only a successful check-in owns physical occupancy. Interval holds are separate.
+    if (it->second.checked_in && !parking_.set_availability(it->second.parking_slot_id, true)) return false;
     it->second.status = BookingStatus::completed;
     return true;
 }

@@ -2,9 +2,10 @@ import {Router} from "express";
 import {createAccount,lifetime,limitAttempt,login,revoke,sessionUser} from "../services/accounts.js";
 
 const secure=process.env.NODE_ENV==="production";
-const cookie=secure?"__Host-parking_session":"parking_session";
+const demo=process.env.PARKVOLT_ISOLATED_DEMO==="yes"&&(!process.env.DATABASE_URL||process.env.DATABASE_URL===process.env.PARKVOLT_DEMO_DATABASE_URL);
+const cookie=demo?"parking_demo_session":secure?"__Host-parking_session":"parking_session";
 const options={httpOnly:true,sameSite:"strict",secure,path:"/"};
-function token(req){
+export function token(req){
   const entry=(req.headers.cookie??"").split(";").map(v=>v.trim()).find(v=>v.startsWith(cookie+"="));
   const value=entry?.slice(cookie.length+1);
   return /^[a-f0-9]{64}$/.test(value??"")?value:"";
@@ -36,9 +37,9 @@ auth.post("/register",async(req,res)=>{
 auth.post("/login",async(req,res)=>{
   await limitAttempt("login:"+req.ip,60);
   const result=await login(req.body?.email,req.body?.password,token(req));
-  res.cookie(cookie,result.token,{...options,maxAge:lifetime}).json({user:result.user});
+  res.cookie(cookie,result.token,{...options,maxAge:lifetime}).json({user:demo?{...result.user,demo:true}:result.user});
 });
-auth.get("/me",authenticated,(req,res)=>res.json({user:req.user}));
+auth.get("/me",authenticated,(req,res)=>res.json({user:demo?{...req.user,demo:true}:req.user}));
 auth.post("/logout",authenticated,async(req,res)=>{
   await revoke(token(req));
   res.clearCookie(cookie,options).status(204).end();

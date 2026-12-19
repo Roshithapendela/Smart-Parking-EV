@@ -25,6 +25,7 @@ std::string unhex(const std::string& s) {
     return out;
 }
 const char* status(BookingStatus s) {
+    if (s == BookingStatus::expired) return "expired";
     if (s == BookingStatus::active) return "active";
     return s == BookingStatus::completed ? "completed" : "cancelled";
 }
@@ -35,7 +36,7 @@ void emit(const Charger& c, bool usable) {
     std::cout << "chargers " << hex(c.id) << ' ' << hex(c.parking_slot_id) << ' ' << hex(c.connector_type) << ' ' << c.power_kw << ' ' << c.is_available << ' ' << usable << '\n';
 }
 void emit(const Booking& b) {
-    std::cout << "bookings " << hex(b.id) << ' ' << hex(b.parking_slot_id) << ' ' << hex(b.customer_id) << ' ' << b.start_time << ' ' << b.end_time << ' ' << hex(status(b.status)) << '\n';
+    std::cout << "bookings " << hex(b.id) << ' ' << hex(b.parking_slot_id) << ' ' << hex(b.customer_id) << ' ' << b.start_time << ' ' << b.end_time << ' ' << hex(status(b.status)) << ' ' << b.checked_in << '\n';
 }
 void emit(const ChargingSession& s) {
     std::cout << "sessions " << hex(s.id) << ' ' << hex(s.customer_id) << ' ' << hex(s.charger_id) << ' ' << hex(s.slot_id) << ' ' << s.start << ' ' << s.expected_end << ' ' << hex(status(s.status)) << '\n';
@@ -108,6 +109,10 @@ bool run(ParkingApplication& app, const std::string& op, const std::vector<std::
     if (op=="getSessions") { for(const auto& v : app.sessions()) emit(v); return true; }
     if (op=="getWaiting") { for(const auto& v : app.waiting()) emit(v); return true; }
     if (op=="book" || op=="charger") required(app.find_slot(a.at(1)));
+    if (op=="checkIn") return app.check_in(a.at(0),std::stoll(a.at(1)));
+    if (op=="expireBooking") return app.expire_reservation(a.at(0),std::stoll(a.at(1)));
+    if (op=="completeBooking") return app.complete_reservation(a.at(0));
+    if (op=="getIndexCheck") return app.indexes_consistent();
     if (op=="state") { snapshot(app); return true; }
     if (op=="slot") return app.add_slot({a.at(0),true,a.at(3)=="true",std::stoi(a.at(1)),std::stoi(a.at(2))});
     if (op=="removeSlot") return app.remove_slot(a.at(0));
@@ -127,15 +132,31 @@ bool run(ParkingApplication& app, const std::string& op, const std::vector<std::
     if (op=="dispatch") { app.process_waiting(std::stoll(a.at(0))); return true; }
     throw std::invalid_argument("operation");
 }
+// Only the live write path requests projection rows. Journal replay stays silent.
+bool apply_write(ParkingApplication& app, const std::string& op, const std::vector<std::string>& args) {
+    const bool dispatch = op == "dispatch" || op == "allocate";
+    const auto queue = dispatch ? app.waiting() : std::vector<ChargingRequest>{};
+    if (!run(app,op,args)) return false;
+    if (dispatch) {
+        for (const auto& request : queue) {
+            if (auto session = app.session(request.id)) emit(*session);
+        }
+    }
+    if (op == "allocate" || op == "release") emit(required(app.session(args.at(0))));
+    return true;
+}
+
 int main() {
     ParkingApplication app;
     std::cout << std::setprecision(17);
     for (std::string line; std::getline(std::cin,line);) {
         try {
             std::istringstream input(line); std::string op, token; input >> op;
+            const bool write = op == "apply";
+            if (write) input >> op;
             std::vector<std::string> args;
             while (input >> token) args.push_back(unhex(token));
-            bool ok = run(app,op,args);
+            bool ok = write ? apply_write(app,op,args) : run(app,op,args);
             std::cout << (ok ? "OK" : "CONFLICT") << std::endl;
         } catch (const Missing&) { std::cout << "MISSING" << std::endl; }
           catch (const std::invalid_argument&) { std::cout << "INVALID" << std::endl; }

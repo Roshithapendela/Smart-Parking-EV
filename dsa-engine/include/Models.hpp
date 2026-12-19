@@ -23,7 +23,7 @@ struct Charger {
     double power_kw{0.0};
 };
 
-enum class BookingStatus { active, cancelled, completed };
+enum class BookingStatus { active, cancelled, completed, expired };
 
 /** Times are Unix timestamps in seconds; intervals are [start, end). */
 struct Booking {
@@ -35,6 +35,7 @@ struct Booking {
     long long start_time{0};
     long long end_time{0};
     BookingStatus status{BookingStatus::active};
+    bool checked_in{false};
 };
 
 }  // namespace smart_parking

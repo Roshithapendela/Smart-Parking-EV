@@ -37,7 +37,8 @@ private:
     std::unique_ptr<BTree> ids_;
     std::unique_ptr<BPlusTree> availability_;
     std::unordered_map<std::string, ParkingSlot> records_;
-    void commit(std::unordered_map<std::string, ParkingSlot> records);
+    void rebuild_indexes();
+    template<class Mutation> void mutate_indexes(Mutation mutation);
     static void validate(const ParkingSlot& slot);
     static std::string key(const ParkingSlot& slot);
 };

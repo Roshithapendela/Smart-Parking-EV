@@ -4,7 +4,7 @@ Use one `ParkingApplication` per in-memory facility for operations spanning rese
 
 ## Parking and reservations
 
-The B-Tree indexes slot IDs. The B+ Tree indexes availability, floor, rate in cents and slot ID. Parking changes stage replacement indexes before committing. This preserves consistency at the cost of rebuilding indexes on each write. [Parking service details](../dsa-engine/PARKING_SERVICE.md)
+The B-Tree indexes slot IDs. The B+ Tree indexes availability, floor, rate in cents and slot ID. Parking changes mutate only affected keys under the facility lock. Exceptional recovery rebuilds from records or replays the journal. [Performance details](PERFORMANCE_OPTIMIZATION.md) [Parking service details](../dsa-engine/PARKING_SERVICE.md)
 
 Bookings use half-open intervals, so adjacent bookings are allowed. Booking history prevents slot deletion. An occupied slot or one with an active booking cannot enter maintenance. [Reservation rules](../dsa-engine/RESERVATIONS.md)
 
@@ -25,4 +25,4 @@ Enqueue and cancellation are explicit. Dispatch scans in arrival order, skipping
 
 ## Integration status
 
-The React dashboard calls Express on the same origin. Express sends validated commands to a long-running C++ worker and persists successful commands in PostgreSQL. Restarting the worker replays committed commands to rebuild the custom indexes. Local integration tests exercise embedded PostgreSQL. Live Neon verification requires a configured connection. The administrator dashboard exposes [offline DSA benchmarks](BENCHMARKS.md) through an authenticated read-only endpoint.
+The React dashboard calls Express on the same origin. Express sends validated commands to a long-running C++ worker and persists successful commands in PostgreSQL. Restarting the worker replays committed commands to rebuild the custom indexes. Local integration tests exercise embedded PostgreSQL. The dedicated Neon test database passed [remote persistence checks](../backend/database/README.md). The administrator dashboard exposes [offline DSA benchmarks](BENCHMARKS.md) through an authenticated read-only endpoint.

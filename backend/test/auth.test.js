@@ -68,6 +68,17 @@ test("account lifecycle, role boundaries and private record ownership",async t=>
   assert.equal((await call("queue",200,{cookie:a})).data[0].customer,user.id);
   await post("queue/cancel",404,{id:"Q"},b);
   await post("queue/cancel",200,{id:"Q"},a);
+  await call("experience/layout",401);
+  await post("charging/end",404,{id:"S"},b);
+  assert.equal((await call("experience/charging",200,{cookie:b})).data.sessions.length,0);
+  await post("reservations",409,{id:"stale",slot:"A",start:400,end:500},b);
+  await post("charging/end",200,{id:"S"},a);
+  const now=Math.floor(Date.now()/1000);
+  await post("reservations",200,{id:"private",slot:"A",start:now-1,end:now+600},a);
+  const bay=async cookie=>(await call("experience/layout",200,{cookie})).data.bays[0];
+  assert.equal((await bay(b)).state,"Reserved");
+  assert.deepEqual((await bay(b)).reservations,[]);
+  assert.equal((await bay(a)).reservations[0].id,"private");
   await post("auth/logout",204,{},a);
   await call("auth/me",401,{cookie:a});
   await accountTransaction(db=>db.query("UPDATE parking_sessions SET expires_at=now() WHERE digest=$1",[digest(b.split("=")[1])]));

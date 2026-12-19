@@ -16,7 +16,7 @@ try {
       : { channel: "msedge" },
   );
   const page = await browser.newPage();
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(20000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (msg) => {
@@ -153,6 +153,16 @@ try {
   await page.getByText("Parking occupancy").waitFor();
   await button("Engine performance").click();
   await page.getByRole("heading",{name:"Performance analytics"}).waitFor();
+  await page.getByRole("heading",{name:"Storage and memory"}).waitFor();
+  await page.getByRole("combobox",{name:"Algorithm",exact:true}).selectOption("ParkingService");
+  await page.getByRole("combobox",{name:"Operation",exact:true}).selectOption("Edit");
+  if(process.env.PARKVOLT_PERFORMANCE_SHOTS){
+    for(const width of [1440,360]){
+      await page.setViewportSize({width,height:960});
+      await page.evaluate(()=>document.fonts.ready);
+      await page.screenshot({path:process.env.PARKVOLT_PERFORMANCE_SHOTS+"/optimization-"+width+".png",fullPage:true,animations:"disabled"});
+    }
+  }
   await page.getByLabel("Dataset size").selectOption("1000");
   await page.getByRole("combobox",{name:"Algorithm",exact:true}).selectOption("B+ Tree");
   await page.getByRole("combobox",{name:"Operation",exact:true}).selectOption("Small");

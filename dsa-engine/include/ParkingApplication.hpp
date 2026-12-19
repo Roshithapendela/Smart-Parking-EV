@@ -31,6 +31,9 @@ public:
     bool remove_slot(const std::string& id);
     bool set_maintenance(const std::string& id, bool enabled);
     bool create_reservation(const Booking& booking);
+    bool complete_reservation(const std::string& id);
+    bool check_in(const std::string& id, long long now);
+    bool expire_reservation(const std::string& id, long long now);
     bool cancel_reservation(const std::string& id);
     bool add_charger(const Charger& charger);
     bool remove_charger(const std::string& id);
