@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test:lifecycle":"node ../backend/scripts/lifecycle-smoke.js",
+    "admin:verify":"node --env-file-if-exists=.env scripts/verify-admin.js",
     "admin:init":"node --env-file-if-exists=.env scripts/init-admin.js",
     "seed:demo":"node scripts/seed-demo.js",
     "seed:demo:dry-run":"node scripts/seed-demo.js --dry-run",
