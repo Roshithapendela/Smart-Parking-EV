@@ -1,3 +1,4 @@
+import { Locate } from "./visits.jsx";
 import { SessionClock } from "./lifecycle.jsx";
 import React, { useEffect, useState, useRef, useId } from "react";
 import {
@@ -19,9 +20,9 @@ const palette = new Map(Object.entries({
     red:"#db3341", grey:"#828da0", gray:"#828da0", green:"#138572", gold:"#dcad50"
   }));
 
-export function Vehicle({ electric, colour, bay = "" }) {
+export function Vehicle({ electric, styleName, colour, bay = "" }) {
   const hash = [...bay].reduce((v, c) => (v * 31 + c.charCodeAt(0)) >>> 0, 0);
-  const kind = electric ? "EV" : ["Sedan", "SUV", "Hatchback"][hash % 3];
+  const kind = styleName || (electric ? "EV" : ["Sedan", "SUV", "Hatchback"][hash % 3]);
   const custom = colour && palette.get(colour.toLowerCase());
   const paint = custom || [
     "#d8e4f1",
@@ -147,7 +148,7 @@ function Space({ bay, selected, select }) {
   }, [car]);
   return (
     <button
-      className={"space " + state}
+      className={"space " + state+(bay.located?" located":"")}
       aria-label={
         id + " · " + state + (bay.reserved && car ? " · Reserved" : "")
       }
@@ -156,7 +157,7 @@ function Space({ bay, selected, select }) {
     >
       <span className="paint">
         {car || leaving ? (
-          <Vehicle electric={state === "Charging"} bay={id} />
+          <Vehicle styleName={bay.vehicle?.body_style} colour={bay.vehicle?.colour} electric={state === "Charging"} bay={id} />
         ) : state === "Maintenance" ? (
           <span className="barrier" />
         ) : state === "Reserved" ? (
@@ -177,10 +178,13 @@ function Space({ bay, selected, select }) {
     </button>
   );
 }
-export function Facility({ map, select, selected, navigate, demo }) {
+export function Facility({ located,map, select, selected, navigate, demo }) {
   const [zoom, scale] = useState(100);
   const viewport = useRef(null);
   const { floor, floors, bays, counts, page, pages } = map;
+  useEffect(()=>{
+    if(located)viewport.current?.querySelector(".located")?.scrollIntoView({block:"center",inline:"center"});
+  },[located,floor,page]);
   if (!floors.length)
     return (
       <section className="panel">
@@ -193,7 +197,7 @@ export function Facility({ map, select, selected, navigate, demo }) {
       left: direction * viewport.current.clientWidth * 0.7,
     });
 
-  const right = import.meta.env.VITE_DEMO_ENTRANCE === "right";
+  const right = map.reverse ?? (demo && import.meta.env.VITE_DEMO_ENTRANCE === "right");
   const columns = demo && import.meta.env.VITE_DEMO_COLUMNS === "4" ? 4 : 6;
   const lines = Array.from(
     { length: Math.ceil(bays.length / columns) },
@@ -207,7 +211,7 @@ export function Facility({ map, select, selected, navigate, demo }) {
       {items.map((b) => (
         <Space
           key={b.id}
-          bay={b}
+          bay={{...b,located:b.id===located}}
           selected={selected === b.id}
           select={select}
         />
@@ -274,14 +278,14 @@ export function Facility({ map, select, selected, navigate, demo }) {
             <React.Fragment key={i}>
               {row(items)}
               {(i < lines.length - 1 || lines.length === 1) && (
-                <div className={"road" + (demo && right ? " reverse" : "")}>
-                  {demo && <b>Entry</b>}
+                <div className={"road" + (right ? " reverse" : "")}>
+                  <b>Entry</b>
                   <ArrowRight />
                   <span />
                   Driving lane {demo && page * 2 + i + 1}
                   <span />
                   <ArrowRight />
-                  {demo && <b>Exit</b>}
+                  <b>Exit</b>
                 </div>
               )}
             </React.Fragment>
@@ -356,7 +360,7 @@ export function BayDetails({ bay: b, children }) {
     </>
   );
 }
-export function Charging({ live, action }) {
+export function Charging({ locate,revision,live, action }) {
   const [id, choose] = useState("");
   const s = live.sessions.find((r) => r.id === id) || live.sessions[0];
   if (!s)
@@ -395,12 +399,16 @@ export function Charging({ live, action }) {
           >
             <path d="M19 47 C19 87 40 87 40 63" />
           </svg>
-          <Vehicle electric />
+          <Vehicle electric colour={s.vehicle?.colour} styleName={s.vehicle?.body_style}/>
           <i>
             <Zap fill="currentColor" />
           </i>
         </div>
         <div className="chargeInfo">
+          <div className="identity">
+            <small>{s.simulated?"SIMULATED SESSION":"CHARGING SESSION"} / FLOOR {s.floor}</small>
+            {s.vehicle&&<><strong>{s.vehicle.brand} {s.vehicle.model}</strong>{s.vehicle.colour} / {s.vehicle.registration}</>}
+          </div>
           <SessionClock session={s} />
           <h3>
             {s.charger} · Space {s.slot}
@@ -422,6 +430,7 @@ export function Charging({ live, action }) {
             <dt>Estimated duration</dt>
             <dd>{Math.ceil((s.end - s.start) / 60)} min</dd>
           </dl>
+          {locate&&<Locate session={s.id} revision={revision} go={locate}/>}
           {action("End session", "charging/end", { id: s.id })}
         </div>
       </div>

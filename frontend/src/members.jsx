@@ -215,6 +215,7 @@ function CarEditor({ car, close, refresh }) {
           refresh();
         })}
       >
+        <label>Body style<select name="body_style" defaultValue={car.body_style||"Sedan"}>{options(["Sedan","SUV","Hatchback","Coupe"])}</select></label>
         {["registration", "brand", "model", "colour"].map((k) => (
           <label key={k}>
             {k === "registration"
@@ -283,7 +284,7 @@ export function Garage({ cars, refresh }) {
           <article className="panel motor" key={c.id}>
             <div className="showroom">
               <Vehicle
-                colour={c.colour}
+                styleName={c.body_style} colour={c.colour}
                 electric={!!c.connector}
                 bay={c.registration}
               />

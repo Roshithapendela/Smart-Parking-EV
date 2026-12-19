@@ -20,6 +20,8 @@ app.use("/api", healthRouter);
 app.use("/api",sameOrigin);
 app.use("/api/auth",auth);
 import {members} from "./routes/members.js";
+import {visits} from "./routes/visits.js";
+app.use("/api",visits);
 app.use("/api",members);
 app.use("/api", facility);
 app.use((err,_req,res,next)=>err instanceof ServiceError?res.status(err.status).json({error:{message:err.message}}):next(err));

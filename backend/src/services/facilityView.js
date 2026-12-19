@@ -33,6 +33,12 @@ SELECT (SELECT floor FROM selected) AS floor,
   section.*,
   (SELECT jsonb_object_agg(state,n) FROM totals) AS counts,
   ARRAY(SELECT to_jsonb(v) || jsonb_build_object(
+    'vehicle',(SELECT jsonb_build_object('colour',h.vehicle->>'colour','body_style',h.vehicle->>'body_style')
+       FROM (
+         SELECT 'charge' kind,id,customer FROM parkvolt.charging_sessions WHERE slot=v.id AND status='active'
+         UNION ALL SELECT 'book',id,customer FROM parkvolt.reservations WHERE slot=v.id AND status='active' AND checked_in
+       ) occupant JOIN parking_vehicle_history h ON h.kind=occupant.kind AND h.request_id=occupant.id
+         AND h.owner::text=occupant.customer LIMIT 1),
     'stations',ARRAY(SELECT to_jsonb(c) FROM parkvolt.chargers c WHERE c.slot=v.id ORDER BY c.id),
     'reservations',ARRAY(SELECT jsonb_build_object('id',b.id,'start',b.start,'end',b."end")
         FROM parkvolt.reservations b WHERE b.slot=v.id AND b.status='active'
@@ -52,7 +58,7 @@ const ready = `WITH ready AS (
 const charging =
   ready +
   `
-SELECT ARRAY(SELECT to_jsonb(l) || jsonb_build_object('station',to_jsonb(c),'floor',p.floor,'overdue',l."end"<=$2,'simulated',EXISTS(SELECT FROM parkvolt.simulated_requests m WHERE m.id=l.id AND m.customer=l.customer))
+SELECT ARRAY(SELECT to_jsonb(l) || jsonb_build_object('vehicle',(SELECT h.vehicle FROM parking_vehicle_history h WHERE h.kind='charge' AND h.request_id=l.id AND h.owner::text=l.customer),'station',to_jsonb(c),'floor',p.floor,'overdue',l."end"<=$2,'simulated',EXISTS(SELECT FROM parkvolt.simulated_requests m WHERE m.id=l.id AND m.customer=l.customer))
  FROM live l JOIN parkvolt.chargers c ON l.charger=c.id
  JOIN parkvolt.parking_slots p ON p.id=l.slot ORDER BY l.start DESC,l.id) AS sessions,
  ARRAY(SELECT to_jsonb(r) FROM ready r ORDER BY r.id) AS ready`;
@@ -83,6 +89,15 @@ export function facilityView(user, view, q) {
         Maintenance: 0,
         ...result.counts,
       };
+    if(view==="layout" && result.floor!=null){
+      const config=(await db.query("SELECT positions,reverse_lane FROM parking_coordinates WHERE floor=$1 AND section=$2",[result.floor,result.page])).rows[0];
+      if(config){
+        result.reverse=config.reverse_lane;
+        const order=config.positions;
+        if(order.length===result.bays.length && result.bays.every(b=>order.includes(b.id)))
+          result.bays.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+      }
+    }
     return result;
   });
 }

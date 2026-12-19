@@ -27,11 +27,13 @@ import {
 } from "lucide-react";
 document.documentElement.dataset.theme =
   localStorage.getItem("parkvolt.theme") || "light";
+import {Calendar, Locate, Coordinates} from "./visits.jsx";
 const pages = [
   ["Overview", "Overview", "Home", House],
   ["Parking", "Parking management", "Find parking", SquareParking],
   ["Layout", "Parking layout", "Parking layout", Map],
   ["Reservations", "Reservations", "My reservations", CalendarDays],
+  ["Calendar","Visit calendar","Visit calendar",CalendarDays],
   ["Charging", "EV charging", "EV charging", PlugZap],
   ["Queue", "Waiting queue", "My waiting requests", ListOrdered],
   ["Analytics", "Analytics", null, ChartColumn],
@@ -318,6 +320,12 @@ function Dashboard() {
   const [period, setPeriod] = useState("All"),
     [timeline, setTimeline] = useState(false);
   const [day, setDay] = useState("");
+  const [located,mark]=useState(null);
+  function locate(v){
+    go("Layout");
+    mark(v.slot);
+    filter(new URLSearchParams({floor:v.floor,page:v.page}).toString());
+  }
   const parking = ["Parking", "Layout"].includes(tab);
   const title = pages.find((row) => row[0] === tab)[admin ? 1 : 2];
   const refresh = () => reload((v) => v + 1);
@@ -329,6 +337,7 @@ function Dashboard() {
     filter("");
     report("");
     notify("");
+    mark(null);
     setTab(page);
     setGrid(false);
     window.scrollTo(0, 0);
@@ -355,7 +364,7 @@ function Dashboard() {
         ...(admin ? { slots: "parking" } : {}),
       },
       Queue: { queue: "experience/queue" },
-      Garage: {cars:"vehicles"}, Account:{profile:"account"}, Users:{}, Technical: {},
+      Calendar:{}, Garage: {cars:"vehicles"}, Account:{profile:"account"}, Users:{}, Technical: {},
     };
     let timer;
     async function load(background = false) {
@@ -665,7 +674,7 @@ function Dashboard() {
         <nav>
           {pages
             .filter(
-              (p) => p[admin ? 1 : 2] && !(preview && ["Garage","Account","Users","Technical"].includes(p[0])),
+              (p) => p[admin ? 1 : 2] && !(preview && ["Calendar","Garage","Account","Users","Technical"].includes(p[0])),
             )
             .map(([key, a, c, Icon]) => (
               <button
@@ -745,6 +754,7 @@ function Dashboard() {
             >
               <RefreshCw />
             </button>
+            {!preview&&!admin&&["Layout","Overview"].includes(tab)&&<Locate revision={revision} go={locate}/>}
             {data && parking && admin && !preview && add("Add slot")}
             {data && tab === "Reservations" && add("Book slot")}
             {data && tab === "Charging" && (
@@ -778,12 +788,14 @@ function Dashboard() {
                   analytics={tab === "Analytics"}
                 />
               )}
+              {tab==="Calendar" && <Calendar admin={admin} revision={revision} refresh={refresh} run={run}/>}
+              {tab==="Layout" && admin && !preview && data.map?.bays?.length>0 && <Coordinates key={query} map={data.map} refresh={refresh}/>}
               {tab==="Garage" && data.cars && <Garage cars={data.cars} refresh={refresh}/>}
               {tab==="Account" && data.profile && <Profile profile={data.profile}/>}
               {tab==="Users" && <Directory revision={revision}/>}
               {tab === "Technical" && <Technical />}
               {tab === "Charging" && (
-                <Charging live={data.live} action={action} />
+                <Charging locate={admin||preview?null:locate} revision={revision} live={data.live} action={action} />
               )}
               {(tab === "Parking" || tab === "Charging") && (
                 <Filters
@@ -835,6 +847,7 @@ function Dashboard() {
               {tab === "Layout" && (
                 <Facility
                   demo={preview || user.demo}
+                  located={located}
                   map={data.map}
                   select={(bay) => show({ bay })}
                   selected={modal?.bay?.id}

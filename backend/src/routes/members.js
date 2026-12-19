@@ -14,7 +14,7 @@ import { authenticated, administrator } from "./auth.js";
 export const members = Router();
 const connectors = ["CCS", "CCS1", "CCS2", "CHAdeMO", "Type1", "Type2", "NACS"];
 const profile = "name,phone,preferred_connector,preferred_floor";
-const columns = "id,registration,brand,model,colour,fuel,connector";
+const columns = "id,registration,brand,model,colour,fuel,connector,body_style";
 const customer = [
   authenticated,
   (req, res, next) => {
@@ -132,10 +132,12 @@ async function save(req, res) {
       : connector === "",
     "Check fuel and connector",
   );
+  const style=req.body.body_style??"Sedan";
+  requireValue(["Sedan","SUV","Hatchback","Coupe"].includes(style));
   const edit = req.method === "PUT";
   const sql = edit
-    ? "UPDATE parking_vehicles SET registration=$3,brand=$4,model=$5,colour=$6,fuel=$7,connector=$8 WHERE id=$1 AND owner=$2"
-    : "INSERT INTO parking_vehicles VALUES($1,$2,$3,$4,$5,$6,$7,$8)";
+    ? "UPDATE parking_vehicles SET registration=$3,brand=$4,model=$5,colour=$6,fuel=$7,connector=$8,body_style=$9 WHERE id=$1 AND owner=$2"
+    : "INSERT INTO parking_vehicles VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)";
   try {
     const rows = await query(sql + " RETURNING " + columns, [
       edit ? uuid(req.params.id) : randomUUID(),
@@ -145,7 +147,7 @@ async function save(req, res) {
       clean(model),
       clean(colour),
       fuel,
-      connector,
+      connector,style,
     ]);
     res.status(edit ? 200 : 201).json(first(rows));
   } catch (error) {
@@ -213,6 +215,12 @@ export function attachVehicle(req, op, args) {
   if (id !== undefined) requireValue(typeof id === "string" && uuid(id));
   return async (db) => {
     const kind = op === "book" ? "book" : "charge";
+    if(kind==="book" && ("expectedFloor" in req.body || "expectedRate" in req.body)){
+      const {expectedFloor,expectedRate}=req.body;
+      const current=(await db.query("SELECT floor,rate FROM parkvolt.parking_slots WHERE id=$1",[args[1]])).rows[0];
+      if(!current || current.floor!==expectedFloor || current.rate!==expectedRate || args[4]<=Date.now()/1000)
+        throw new ServiceError(409,"Space or rate changed. Review availability again.");
+    }
     const key = [kind, args[0], req.user.id];
     await db.query(
       "DELETE FROM parking_vehicle_history WHERE kind=$1 AND request_id=$2 AND owner=$3",

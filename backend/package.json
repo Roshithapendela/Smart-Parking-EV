@@ -5,6 +5,7 @@
   "description": "API for smart parking and EV charging allocation.",
   "type": "module",
   "scripts": {
+    "test:visits": "node scripts/visits-smoke.js",
     "test:members": "node scripts/members-smoke.js",
     "test:lifecycle": "node ../backend/scripts/lifecycle-smoke.js",
     "admin:verify": "node --env-file-if-exists=.env scripts/verify-admin.js",

@@ -1,0 +1,11 @@
+# Visit calendar and gate passes
+
+Build the frontend after installing its lockfile. Run the backend migration command before serving requests. Version 006 adds parking_passes, parking_coordinates and parking_vehicles.body_style. Prior garage rows default to Sedan. Earlier snapshots remain unchanged. No new worker command or journal format is required.
+
+Customers can open Visit calendar, choose a date and floor, then select New reservation. Times use the browser's local timezone. The workflow requires a saved vehicle. Legacy booking forms still support manual bookings. Availability excludes spaces physically unavailable now, under maintenance, or reserved for any overlapping part of the interval. The worker makes the final decision. The calendar shows the selected day's agenda below the month or week. Calendar cancellation is available before check-in.
+
+Open Parking pass on the selected date. A new pass invalidates the previous code. Only a digest is stored. Treat the QR image and copied code as credentials until they expire or are used. Administrators use Visit calendar to scan an image locally or paste the code and choose Verify check-in or Verify check-out. Check-in requires the current time to be inside the reservation interval. For check-out, use a fresh pass after check-in. Pass redemption, engine state changes, journal writes and projections share one transaction. The existing self check-in action and automatic end-of-reservation lifecycle remain available.
+
+Administrators edit row and column positions in Parking layout. Each floor section contains up to twelve bays in two rows. Selecting an occupied coordinate swaps the assignments. Changes in section membership invalidate the stored ordering and restore the default order. Locate My Car uses active sessions and checked-in reservations. It identifies the assigned bay, without GPS. Historical snapshots without body style or a supported colour use a generic illustration. The charging view shows elapsed and estimated time and rated hardware power. There is no battery telemetry feed.
+
+Run npm.cmd --prefix backend run test:visits after building. This uses isolated data in Edge, disables live mail and saves synthetic screenshots under frontend/screenshots/visits. The QR images in those screenshots cannot validate against live accounts.
