@@ -1,3 +1,4 @@
+import {failure} from "./observability.js";
 import {startMail} from "./services/notificationMail.js";
 import { app } from "./app.js";
 import { scheduleLifecycle, updates } from "./services/lifecycle.js";
@@ -14,7 +15,7 @@ const server = app.listen(environment.port, process.env.RENDER==="true"?"0.0.0.0
 });
 
 server.on("error", (error) => {
-  console.error("Could not start the API server:", error.message);
+  failure("server");
   process.exitCode = 1;
 });
 
@@ -29,11 +30,11 @@ function shutdown(signal) {
       await closeEngine();
       await closeDatabasePool();
     } catch (closeError) {
-      console.error("Could not close database connections:", closeError.message);
+      failure("server");
       process.exitCode = 1;
     }
     if (error) {
-      console.error("Could not stop the API server:", error.message);
+      failure("server");
       process.exitCode = 1;
     }
   });

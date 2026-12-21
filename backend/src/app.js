@@ -10,7 +10,10 @@ import {ServiceError} from "./services/engine.js";
 
 export const app = express();
 
+import {observe} from "./observability.js";
 app.disable("x-powered-by");
+app.use(observe);
+app.use((_req,res,next)=>{res.set({"Permissions-Policy":"camera=(self), microphone=(), geolocation=()","X-Frame-Options":"DENY"});next()});
 app.use((_req,res,next)=>{
   res.set({"X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin","Content-Security-Policy":"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"});
   next();

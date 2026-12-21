@@ -159,8 +159,7 @@ test("Stripe test mode, signed events, idempotent settlement, refunds, PDFs and 
   final.amount_total++;
   await event(complete, final, 409);
   final.amount_total--;
-  await event(complete, final, 200, "duplicate");
-  await event(complete, final, 200, "duplicate");
+  await Promise.all([1,2,3].map(()=>event(complete, final, 200, "duplicate")));
   await event("payment_intent.payment_failed", final.payment_intent);
   await a(path + "/checkout", {}, 409);
   assert.equal((await a()).rows[0].payment, "paid");

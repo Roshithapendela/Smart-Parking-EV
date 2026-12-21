@@ -1,3 +1,4 @@
+import {failure} from "../observability.js";
 import Stripe from "stripe";
 import { randomUUID } from "node:crypto";
 import { accountTransaction as tx, ServiceError } from "./engine.js";
@@ -60,6 +61,7 @@ async function call(fn) {
   try {
     return await fn();
   } catch {
+    failure("payment");
     throw new ServiceError(
       502,
       "Stripe test request unavailable. Refresh status before retrying.",
@@ -326,6 +328,7 @@ export async function webhook(req, res) {
       process.env.STRIPE_WEBHOOK_SECRET,
     );
   } catch {
+    failure("webhook");
     return res.sendStatus(400);
   }
   if (event.livemode !== false || !event.id) return res.sendStatus(400);
@@ -342,6 +345,7 @@ export async function webhook(req, res) {
   if (event.type.startsWith("checkout.session."))
     await settle(client, obj.id, event.type.endsWith("failed") ? "failed" : "");
   else if (event.type === "payment_intent.payment_failed") {
+    failure("payment");
     const [a] = await query(
       "SELECT session_id FROM parking_attempts WHERE bill=$1 AND id=$2",
       [obj.metadata.bill, obj.metadata.attempt],

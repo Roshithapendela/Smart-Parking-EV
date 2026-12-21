@@ -39,10 +39,13 @@ try{
   process.env.DATABASE_URL="postgresql://parkvolt:"+password+"@127.0.0.1:"+port+"/postgres?sslmode=disable";
   process.env.PARKVOLT_ISOLATED="1";
   run("scripts/migrate.js");
-  run("scripts/pg-check.js","create");
-  run("scripts/migrate.js");
-  run("scripts/pg-check.js","recover");
-  run("scripts/pg-check.js","failures");
+  if(process.argv.includes("--profile"))run("scripts/profile-http.js");
+  else {
+    run("scripts/pg-check.js","create");
+    run("scripts/migrate.js");
+    run("scripts/pg-check.js","recover");
+    run("scripts/pg-check.js","failures");
+  }
 }finally{
   if(started)pg("pg_ctl",["-D",dir,"-m","fast","-w","stop"]);
   rmSync(root,{recursive:true,force:true,maxRetries:5});

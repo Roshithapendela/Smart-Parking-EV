@@ -1,3 +1,4 @@
+import {failure} from "../observability.js";
 import pg from "pg";
 
 let pool;
@@ -31,7 +32,7 @@ export function getDatabasePool() {
     keepAlive: true,
     max: 5,
   });
-  pool.on("error", () => console.error("Idle database connection lost"));
+  pool.on("error", () => failure("database"));
   return pool;
 }
 

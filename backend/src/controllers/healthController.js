@@ -1,9 +1,9 @@
-import { environment } from "../config/environment.js";
+const started=performance.now();
 
 export function getHealth(_request, response) {
-  response.status(200).json({
+  response.set("Cache-Control","no-store").status(200).json({
     status: "ok",
     service: "smart-parking-ev-api",
-    environment: environment.nodeEnv,
+    uptimeSeconds: Math.floor((performance.now()-started)/1000),
   });
 }

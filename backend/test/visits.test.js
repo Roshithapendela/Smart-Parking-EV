@@ -108,7 +108,7 @@ test("visit calendar, conflicts, pass ownership, replay, restart and car locatio
   assert.deepEqual(await b("locate"), []);
   const exit = await a("passes", { id: "one" });
   assert.equal(exit.checkout, true);
-  await admin(verify, exit);
+  assert.deepEqual((await Promise.all([admin(verify, exit, 0), admin(verify, exit, 0)])).sort(), [200,409]);
   await admin(verify, exit, 409);
   assert.equal((await a("reservations/one")).status, "completed");
   await a("reservations", { ...booking, id: "later", slot: "B" });

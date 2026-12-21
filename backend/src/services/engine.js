@@ -1,3 +1,4 @@
+import {failure} from "../observability.js";
 import {recordBilling} from "./pricing.js";
 import {reconcile,recordChanges,publish} from "./lifecycle.js";
 import {project} from "./projections.js";
@@ -27,6 +28,7 @@ export async function closeEngine(){
 }
 function fail(proc) {
   if(proc!==child)return;
+  failure("worker");
   stop();pending?.reject(new ServiceError(503,"Parking engine unavailable"));pending=undefined;
 }
 function worker() {
@@ -68,9 +70,13 @@ async function send(line,remaining=1){
   });}finally{clearTimeout(timer);}
 }
 // A checked-out pg client can emit an error between SQL calls while C++ is working.
+async function acquire(){
+  try{return await getDatabasePool().connect()}
+  catch(error){failure("database");throw error}
+}
 function watchConnection(db,remote){
   let broken=false;
-  const lost=()=>{broken=true;};
+  const lost=()=>{broken=true;failure("database")};
   if(remote)db.on("error",lost);
   return {
     async rollback(){
@@ -105,7 +111,7 @@ async function execute(op,args,owner,prepare){
   const line=encode(op,args);
   // Each transaction catches this worker up with other committed writers before validation.
   const remote=Boolean(process.env.DATABASE_URL);
-  const client=remote ? await getDatabasePool().connect() :
+  const client=remote ? await acquire() :
     (local??=new PGlite(process.env.PARKING_DATA_DIR || fileURLToPath(new URL("../../.parking-data/",import.meta.url))));
   const release=watchConnection(client,remote);
   try{
@@ -171,6 +177,7 @@ async function execute(op,args,owner,prepare){
     return result;
   }catch(error){
     // Even a rejected request may have dispatched earlier queued jobs. Rebuild from committed history.
+    if(!(error instanceof ServiceError))failure("database");
     stop();
     await release.rollback();
     throw error;
@@ -195,7 +202,7 @@ export function engine(op,args=[],owner,prepare){
 export function accountTransaction(task){
   return serialize(async()=>{
     const remote=Boolean(process.env.DATABASE_URL);
-    const db=remote?await getDatabasePool().connect():(local??=new PGlite(process.env.PARKING_DATA_DIR || fileURLToPath(new URL("../../.parking-data/",import.meta.url))));
+    const db=remote?await acquire():(local??=new PGlite(process.env.PARKING_DATA_DIR || fileURLToPath(new URL("../../.parking-data/",import.meta.url))));
     const release=watchConnection(db,remote);
     try{
       await db.query("BEGIN");
@@ -203,7 +210,7 @@ export function accountTransaction(task){
       const result=await task(db);
       await db.query("COMMIT");
       return result;
-    }catch(e){await release.rollback();throw e;}
+    }catch(e){if(!(e instanceof ServiceError))failure("database");await release.rollback();throw e;}
     finally{release.finish();}
   });
 }

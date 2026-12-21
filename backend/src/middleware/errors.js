@@ -1,3 +1,4 @@
+import {failure} from "../observability.js";
 export function notFound(_request, response) {
   response.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } });
 }
@@ -10,6 +11,6 @@ export function errorHandler(error, _request, response, next) {
   if (error.type === "entity.too.large") {
     return response.status(413).json({ error: { code: "BODY_TOO_LARGE", message: "Request body is too large" } });
   }
-  console.error("Unhandled request error");
+  failure("request");
   return response.status(500).json({ error: { code: "INTERNAL_ERROR", message: "Internal server error" } });
 }

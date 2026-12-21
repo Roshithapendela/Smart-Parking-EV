@@ -1,3 +1,4 @@
+import {failure} from "../observability.js";
 import { sendBrevo, settings } from "./brevo.js";
 
 // Claim one committed notification per transaction. Never hold the journal lock over HTTPS.
@@ -42,7 +43,7 @@ export async function drainMail(transaction, deliver = sendBrevo) {
       ),
     );
     if (status === "failed")
-      console.error("ParkVolt notification email failed");
+      failure("email");
     if (status === "pending") return;
   }
 }
@@ -57,7 +58,7 @@ export function startMail(transaction, updates) {
     clearTimeout(timer);
     timer = setTimeout(() => {
       running = drainMail(transaction)
-        .catch(() => console.error("Notification delivery interrupted"))
+        .catch(() => failure("email"))
         .finally(() => {
           running = null;
           if (!stopped) timer = setTimeout(wake, 30000);
@@ -68,7 +69,7 @@ export function startMail(transaction, updates) {
     db.query(
       "UPDATE parkvolt.notifications SET email_status='failed' WHERE email_status='sending' AND email_due<now()-interval '2 minutes'",
     ),
-  ).catch(() => console.error("Mail recovery failed"));
+  ).catch(() => failure("email"));
   updates.on("changed", wake);
   wake();
   return {

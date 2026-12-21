@@ -1,3 +1,4 @@
+import {failure} from "../observability.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { sendBrevo, settings } from "./brevo.js";
 import nodemailer from "nodemailer";
@@ -116,7 +117,7 @@ export async function forgot(input, deliver) {
     void Promise.resolve()
       .then(() => deliver(email, token))
       .catch(() => {
-        console.error("Password recovery mail delivery failed");
+        failure("email");
       });
 }
 

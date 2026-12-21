@@ -1,5 +1,7 @@
 import {randomBytes,randomUUID,createHash,scrypt,timingSafeEqual} from "node:crypto";
 import {promisify} from "node:util";
+import {failure} from "../observability.js";
+import {getDatabasePool} from "../config/database.js";
 import {applyMigrations} from "./migrations.js";
 import {accountTransaction,ServiceError} from "./engine.js";
 
@@ -8,8 +10,18 @@ const dummySalt=randomBytes(16).toString("hex");
 const publicFields="id,name,email,role,status";
 export const lifetime=8*60*60*1000;
 export const digest=value=>createHash("sha256").update(value).digest("hex");
+// A new pool (including after restart) must verify schema once. Retry failed checks.
+const migrations = new WeakMap();
 export async function migrate(){
-  await accountTransaction(applyMigrations);
+  if(!process.env.DATABASE_URL) return accountTransaction(applyMigrations);
+  const pool=getDatabasePool();
+  if(!migrations.has(pool)){
+    migrations.set(pool,accountTransaction(applyMigrations).catch(error=>{
+      migrations.delete(pool);
+      throw error;
+    }));
+  }
+  return migrations.get(pool);
 }
 export function emailValue(email){
   if(typeof email!=="string"||email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email.trim())||email.split("@").length!==2)
@@ -67,7 +79,10 @@ export async function login(email,password,oldToken){
 export async function sessionUser(token){
   if(!token)return;
   await migrate();
-  return accountTransaction(async db=>(await db.query("SELECT u.id,u.email,u.name,u.role,u.status FROM parking_sessions s JOIN parking_users u ON u.id=s.user_id WHERE digest=$1 AND expires_at>now() AND status='ACTIVE'",[digest(token)])).rows[0]);
+  const read=async db=>(await db.query("SELECT u.id,u.email,u.name,u.role,u.status FROM public.parking_sessions s JOIN public.parking_users u ON u.id=s.user_id WHERE digest=$1 AND expires_at>now() AND status='ACTIVE'",[digest(token)])).rows[0];
+  // A single statement gets its own snapshot, without queuing behind unrelated engine work.
+  if(!process.env.DATABASE_URL)return accountTransaction(read);
+  try{return await read(getDatabasePool())}catch(error){failure("database");throw error}
 }
 export function revoke(token){
   return accountTransaction(db=>db.query("DELETE FROM parking_sessions WHERE digest=$1",[digest(token)]));

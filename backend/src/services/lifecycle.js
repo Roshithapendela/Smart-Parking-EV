@@ -1,3 +1,4 @@
+import {failure} from "../observability.js";
 import {settings} from "./brevo.js";
 import { EventEmitter } from "node:events";
 
@@ -147,9 +148,7 @@ export function scheduleLifecycle(engine) {
     try {
       await engine("tick");
     } catch {
-      console.error(
-        "Lifecycle reconciliation failed. Retrying on the next cycle.",
-      );
+      failure("lifecycle");
     } finally {
       running = false;
       if (!stopped) timer = setTimeout(run, again ? 100 : 30000);
