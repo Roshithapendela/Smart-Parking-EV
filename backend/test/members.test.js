@@ -104,7 +104,10 @@ test("profile, garage snapshots, permissions and credential rotation", async (t)
     "PUT",
   );
   assert.equal((await call(ca, "vehicles"))[0].colour, "Gold");
-  await call(ca, "vehicles/" + vehicleId, {}, 200, "DELETE");
+  await call(ca,"vehicles/"+vehicleId+"/default",{},200,"PUT");
+ await call(cb,"vehicles/"+vehicleId+"/default",{},404,"PUT");
+ assert.equal((await call(ca,"driver-summary")).vehicle.is_default,true);
+ await call(ca, "vehicles/" + vehicleId, {}, 200, "DELETE");
   assert.equal((await call(ca, "reservations/R")).vehicle.colour, "Blue");
   assert.equal(
     (await call(ca, "charging/sessions"))[0].vehicle.registration,

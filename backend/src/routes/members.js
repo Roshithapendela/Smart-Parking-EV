@@ -14,7 +14,7 @@ import { authenticated, administrator } from "./auth.js";
 export const members = Router();
 const connectors = ["CCS", "CCS1", "CCS2", "CHAdeMO", "Type1", "Type2", "NACS"];
 const profile = "name,phone,preferred_connector,preferred_floor";
-const columns = "id,registration,brand,model,colour,fuel,connector,body_style";
+const columns = "id,registration,brand,model,colour,fuel,connector,body_style,is_default";
 const customer = [
   authenticated,
   (req, res, next) => {
@@ -156,6 +156,23 @@ async function save(req, res) {
     throw error;
   }
 }
+members.put("/vehicles/:id/default",...customer,async(req,res)=>{
+ const id=uuid(req.params.id);
+ await accountTransaction(async db=>{
+   await db.query("SELECT id FROM parking_users WHERE id=$1 FOR UPDATE",[req.user.id]);
+   await db.query("UPDATE parking_vehicles SET is_default=false WHERE owner=$1 AND is_default",[req.user.id]);
+   first((await db.query("UPDATE parking_vehicles SET is_default=true WHERE id=$1 AND owner=$2 RETURNING id",[id,req.user.id])).rows);
+ });
+ res.json({ok:true});
+});
+members.get("/driver-summary",...customer,async(req,res)=>{
+ const [summary]=await query(`SELECT
+   (SELECT to_jsonb(v)-'owner' FROM parking_vehicles v WHERE owner=$1 ORDER BY is_default DESC,registration LIMIT 1) vehicle,
+   (SELECT count(*)::int FROM parking_vehicles WHERE owner=$1) vehicles,
+   (SELECT coalesce(sum(total),0)::text FROM parking_bills WHERE customer=$1 AND status IN ('failed','due')) due,
+   ARRAY(SELECT message FROM parkvolt.notifications WHERE customer=$1::uuid::text ORDER BY id DESC LIMIT 3) notices`,[req.user.id]);
+ res.json(summary);
+});
 members.post("/vehicles", ...customer, save);
 members.put("/vehicles/:id", ...customer, save);
 members.delete("/vehicles/:id", ...customer, async (req, res) => {

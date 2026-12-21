@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { LiveInbox, ReservationTime } from "./lifecycle.jsx";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -28,7 +29,8 @@ import {
 document.documentElement.dataset.theme =
   localStorage.getItem("parkvolt.theme") || "light";
 import {Calendar, Locate, Coordinates} from "./visits.jsx";
-import {Billing} from "./billing.jsx";
+import {DriverDesk,AdminDesk} from "./premium.jsx";
+const Billing=React.lazy(()=>import("./billing.jsx").then(m=>({default:m.Billing})));
 import {Wallet} from "lucide-react";
 const pages = [
   ["Overview", "Overview", "Home", House],
@@ -331,7 +333,7 @@ function Dashboard() {
   }
   const parking = ["Parking", "Layout"].includes(tab);
   const title = pages.find((row) => row[0] === tab)[admin ? 1 : 2];
-  const refresh = () => reload((v) => v + 1);
+  const refresh = useCallback(() => reload((v) => v + 1), [tab]);
   function go(page) {
     menu(false);
     if (tab === page) return;
@@ -342,6 +344,7 @@ function Dashboard() {
     notify("");
     mark(null);
     setTab(page);
+    requestAnimationFrame(()=>document.getElementById("workspace")?.focus({preventScroll:true}));
     setGrid(false);
     window.scrollTo(0, 0);
   }
@@ -355,7 +358,7 @@ function Dashboard() {
       waiting: "queue",
     };
     const paths = {
-      Overview: resources,
+      Overview: {...resources,...(!admin&&!preview?{personal:"driver-summary"}:{})},
       Parking: { slots: "parking?" + query },
       Layout: { map: "experience/layout?" + query },
       Reservations: { bookings: "reservations", slots: "parking" },
@@ -672,7 +675,7 @@ function Dashboard() {
         "app" + (collapsed ? " collapsed" : "") + (mobile ? " mobile" : "")
       }
     >
-      <aside>
+      <a className="skip" href="#workspace" onClick={e=>{e.preventDefault();document.getElementById("workspace").focus()}}>Skip navigation</a><aside>
         <Brand />
         <nav>
           {pages
@@ -709,7 +712,7 @@ function Dashboard() {
       <div className="workspace">
         <header>
           <button
-            aria-label="Toggle navigation"
+            aria-expanded={mobile||!collapsed&&window.innerWidth>850} aria-label="Toggle navigation"
             onClick={() =>
               matchMedia("(max-width: 850px)").matches
                 ? menu(!mobile)
@@ -736,7 +739,7 @@ function Dashboard() {
             </section>
           </details>
         </header>
-        <main>
+        <main id="workspace" tabIndex={-1}>
           {preview ? (
             <DemoControls />
           ) : (
@@ -782,6 +785,8 @@ function Dashboard() {
           )}
           {data && (
             <fieldset disabled={busy || loading}>
+              {tab==="Overview"&&!admin&&!preview&&data.personal&&<DriverDesk data={data} user={user} go={go}/>}
+              {tab==="Overview"&&admin&&!preview&&<AdminDesk data={data} go={go}/>}
               {["Overview", "Analytics"].includes(tab) && (
                 <Overview
                   data={data}
@@ -791,7 +796,7 @@ function Dashboard() {
                   analytics={tab === "Analytics"}
                 />
               )}
-              {tab==="Billing"&&<Billing admin={admin} revision={revision}/>}
+              {tab==="Billing"&&<React.Suspense fallback={<p className="skeleton" role="status">Loading billing…</p>}><Billing admin={admin} revision={revision}/></React.Suspense>}
               {tab==="Calendar" && <Calendar admin={admin} revision={revision} refresh={refresh} run={run}/>}
               {tab==="Layout" && admin && !preview && data.map?.bays?.length>0 && <Coordinates key={query} map={data.map} refresh={refresh}/>}
               {tab==="Garage" && data.cars && <Garage cars={data.cars} refresh={refresh}/>}
@@ -1043,3 +1048,5 @@ createRoot(document.getElementById("root")).render(
     <Dashboard />
   </Access>,
 );
+
+import "./styles/premium.css";

@@ -1,3 +1,4 @@
+import {price} from "./pricing.js";
 import { accountTransaction } from "./engine.js";
 
 // Each view reads a single committed version of the worker's projections.
@@ -58,7 +59,7 @@ const ready = `WITH ready AS (
 const charging =
   ready +
   `
-SELECT ARRAY(SELECT to_jsonb(l) || jsonb_build_object('vehicle',(SELECT h.vehicle FROM parking_vehicle_history h WHERE h.kind='charge' AND h.request_id=l.id AND h.owner::text=l.customer),'station',to_jsonb(c),'floor',p.floor,'overdue',l."end"<=$2,'simulated',EXISTS(SELECT FROM parkvolt.simulated_requests m WHERE m.id=l.id AND m.customer=l.customer))
+SELECT ARRAY(SELECT to_jsonb(l) || jsonb_build_object('vehicle',(SELECT h.vehicle FROM parking_vehicle_history h WHERE h.kind='charge' AND h.request_id=l.id AND h.owner::text=l.customer),'tariff',(SELECT jsonb_build_object('rate',b.rate,'tax',b.policy->'tax_bps','discount',b.policy->'discount_bps') FROM parking_bills b WHERE b.kind='charging' AND b.reference=l.id AND b.customer::text=l.customer AND b.status='active'),'station',to_jsonb(c),'floor',p.floor,'overdue',l."end"<=$2,'simulated',EXISTS(SELECT FROM parkvolt.simulated_requests m WHERE m.id=l.id AND m.customer=l.customer))
  FROM live l JOIN parkvolt.chargers c ON l.charger=c.id
  JOIN parkvolt.parking_slots p ON p.id=l.slot ORDER BY l.start DESC,l.id) AS sessions,
  ARRAY(SELECT to_jsonb(r) FROM ready r ORDER BY r.id) AS ready`;
@@ -97,6 +98,10 @@ export function facilityView(user, view, q) {
         if(order.length===result.bays.length && result.bays.every(b=>order.includes(b.id)))
           result.bays.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
       }
+    }
+    if(view==="charging")for(const s of result.sessions){
+      const t=s.tariff;
+      if(t)s.estimate=price(t.rate,Math.max(0,(s.simulated?Math.min(now,s.end):now)-s.start),t.tax,t.discount)[2];
     }
     return result;
   });

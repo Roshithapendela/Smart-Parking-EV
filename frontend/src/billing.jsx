@@ -183,6 +183,7 @@ function Details({ b }) {
   );
 }
 export function Billing({ admin, revision }) {
+  const [checkout,review]=useState(null);
   const [query, filter] = useState(""),
     [period, set] = useState("day"),
     [page, move] = useState(0),
@@ -251,9 +252,15 @@ export function Billing({ admin, revision }) {
     }
   }
   const s = data?.summary;
+  const payment=data?.rows.find(b=>b.id===checkout);
   const detail = data?.rows.find((b) => b.id === selected);
   return (
     <div className="billing">
+      {payment&&<Modal title="Review payment" close={()=>review(null)}>
+      <div className="payReview"><small>STRIPE CHECKOUT · TEST MODE</small><h2>{money(payment.total)}</h2>
+      <p>{title(payment)} · PV-{payment.invoice}</p>
+      <p>Use test card details only. Your statement updates after server verification. No real money moves.</p>
+      {["due","failed"].includes(payment.status)?<button className="primary" disabled={busy} onClick={()=>{review(null);act(payment.id+"/checkout")}}>Continue to Stripe <ArrowUpRight/></button>:<strong>{payment.payment}</strong>}</div></Modal>}
       {error && <p role="alert">{error}</p>}
       {message && (
         <p role="status" className="success">
@@ -437,7 +444,7 @@ export function Billing({ admin, revision }) {
                       <button
                         className="primary"
                         disabled={busy || !data.enabled}
-                        onClick={() => act(b.id + "/checkout")}
+                        onClick={() => review(b.id)}
                       >
                         {b.payment === "failed"
                           ? "Retry"

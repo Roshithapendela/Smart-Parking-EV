@@ -105,6 +105,7 @@ function Pass({ booking }) {
   );
 }
 
+import {CameraReader} from "./camera.jsx";
 function Verifier({ refresh }) {
   const [token, set] = useState(""),
     [busy, wait] = useState(false),
@@ -164,7 +165,9 @@ function Verifier({ refresh }) {
       <h3>
         <QrCode /> Gate verification
       </h3>
+      <CameraReader paused={busy||!!token} onCode={value=>{fail("");say("");set(value)}}/>
       <div className="row">
+        {token&&<button disabled={busy} onClick={()=>{set("");fail("");say("")}}>Clear pass</button>}
         <label>
           Scan QR image
           <input
@@ -219,7 +222,7 @@ function Booking({ day, floors, filter, done, revision }) {
     [busy, wait] = useState(false),
     [error, fail] = useState("");
   const { data: cars, error: problem } = useRead("vehicles");
-  const car = cars?.find((c) => c.id === vehicle);
+  const car = vehicle ? cars?.find(c=>c.id===vehicle) : cars?.find(c=>c.is_default);
   const args = {
     start: stamp(new Date(start)),
     end: stamp(new Date(end)),
@@ -306,7 +309,7 @@ function Booking({ day, floors, filter, done, revision }) {
           cars.map((c) => (
             <button
               key={c.id}
-              aria-pressed={vehicle === c.id}
+              aria-pressed={car?.id === c.id}
               onClick={() => pick(c.id)}
             >
               {label(c)} · {c.colour}

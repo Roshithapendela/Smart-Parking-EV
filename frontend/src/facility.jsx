@@ -1,3 +1,4 @@
+import {Rupees} from "./premium.jsx";
 import { Locate } from "./visits.jsx";
 import { SessionClock } from "./lifecycle.jsx";
 import React, { useEffect, useState, useRef, useId } from "react";
@@ -20,10 +21,10 @@ const palette = new Map(Object.entries({
     red:"#db3341", grey:"#828da0", gray:"#828da0", green:"#138572", gold:"#dcad50"
   }));
 
-export function Vehicle({ electric, styleName, colour, bay = "" }) {
+export const Vehicle=React.memo(function Vehicle({ electric, styleName, colour, bay = "" }) {
   const hash = [...bay].reduce((v, c) => (v * 31 + c.charCodeAt(0)) >>> 0, 0);
   const kind = styleName || (electric ? "EV" : ["Sedan", "SUV", "Hatchback"][hash % 3]);
-  const custom = colour && palette.get(colour.toLowerCase());
+  const custom = colour && (palette.get(colour.toLowerCase())||(/^(#[a-f0-9]{6}|[a-z]+)$/i.test(colour)&&CSS.supports("color",colour)?colour:null));
   const paint = custom || [
     "#d8e4f1",
     "#de594c",
@@ -86,14 +87,17 @@ export function Vehicle({ electric, styleName, colour, bay = "" }) {
           <path d="M15 65L22 85V126L15 146ZM85 65L78 85V126L85 146Z" />
         </g>
         <path d="M14 104H24M76 104H86" strokeWidth="3" />
+        <path d="M12 48L11 148M88 48L89 148M23 15Q50 7 77 15M23 183Q50 188 77 183" fill="none" stroke="white" opacity=".65" strokeWidth="1.6"/>
+        <path d="M16 101H84M28 46L20 24M72 46L80 24M19 162H81" fill="none" stroke="#081424" opacity=".35"/>
+        <path d="M13 76V91M87 76V91M13 116V132M87 116V132" stroke="#0b1527" strokeLinecap="round" strokeWidth="2.3"/>
         <rect
           x="27"
           y="85"
           width="46"
           height="41"
           rx="9"
-          fill="#fff"
-          opacity=".23"
+          fill={"url(#"+uid+"g)"}
+          opacity={kind==="SUV"?.94:kind==="Coupe"?.86:.28}
         />
         <path
           d="M16 30Q17 9 35 13L30 19Z M84 30Q83 9 65 13L70 19Z"
@@ -107,7 +111,7 @@ export function Vehicle({ electric, styleName, colour, bay = "" }) {
       </g>
     </svg>
   );
-}
+});
 function Station() {
   return (
     <svg aria-hidden="true" className="station" viewBox="0 0 36 44">
@@ -327,7 +331,8 @@ export function BayDetails({ bay: b, children }) {
           <i />
           {b.state}
         </span>
-        <h2>{b.id}</h2>Floor {b.floor} · {b.rate} paise / hour
+        <h2>{b.id}</h2>Floor {b.floor} · <Rupees paise={b.rate}/> / hour
+        {b.vehicle&&<Vehicle styleName={b.vehicle.body_style} colour={b.vehicle.colour}/>}
       </div>
       <dl>
         <dt>EV compatible</dt>
@@ -410,6 +415,7 @@ export function Charging({ locate,revision,live, action }) {
             {s.vehicle&&<><strong>{s.vehicle.brand} {s.vehicle.model}</strong>{s.vehicle.colour} / {s.vehicle.registration}</>}
           </div>
           <SessionClock session={s} />
+          {s.estimate!=null&&<div className="energyBill"><span>Estimated cost</span><b><Rupees paise={s.estimate}/></b><small>Time tariff · <Rupees paise={s.tariff.rate}/> per hour</small></div>}
           <h3>
             {s.charger} · Space {s.slot}
           </h3>

@@ -90,7 +90,7 @@ export function Overview({ data, admin, go, analytics, demo }) {
   }
   return (
     <>
-      {!admin && (
+      {!admin && !data.personal && (
         <section className="welcome">
           <h2>Where are you headed?</h2>
           <div className="row">

@@ -290,6 +290,11 @@ export function Garage({ cars, refresh }) {
               />
               <strong>{c.registration}</strong>
             </div>
+            <div className="row">
+            <small>{c.body_style}</small>
+            <button aria-pressed={c.is_default} disabled={busy||c.is_default} onClick={()=>run(async()=>{
+              await api("vehicles/"+c.id+"/default",{},"PUT");refresh();return "Default vehicle saved";
+            })}>{c.is_default?"Default vehicle":"Make default"}</button></div>
             <h2>
               {c.brand} {c.model}
             </h2>
@@ -452,8 +457,8 @@ export function VehicleChoice({ route, initial }) {
         if (active) {
           set({ cars, profile });
           const input = choice.current?.closest("form")?.elements.connector;
-          if (input && !initial.connector && profile.preferred_connector)
-            input.value = profile.preferred_connector;
+          const preferred=cars.find(c=>c.is_default&&c.connector);
+          if(input&&!initial.connector)input.value=preferred?.connector||profile.preferred_connector||input.value;
         }
       })
       .catch(() => {
@@ -484,7 +489,7 @@ export function VehicleChoice({ route, initial }) {
       <label>
         Saved vehicle
         <select
-          name="vehicleId"
+          name="vehicleId" defaultValue={eligible.find(c=>c.is_default)?.id||""}
           onChange={(e) => {
             const car = cars.find((c) => c.id === e.target.value);
             const connector = e.target.form.elements.connector;

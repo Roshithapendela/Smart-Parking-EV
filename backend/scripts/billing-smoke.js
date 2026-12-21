@@ -109,6 +109,10 @@ try {
   await btn("Billing").click();
   await page.locator(".entry").first().waitFor();
   await shot("customer");
+  await btn("Pay").first().click();
+  await btn("Continue to Stripe").waitFor();
+  await shot("checkout");
+  await btn("Close").click();
   const download = page.waitForEvent("download");
   await page.locator(".entry a").first().click();
   await (

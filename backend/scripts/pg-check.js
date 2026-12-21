@@ -22,6 +22,8 @@ async function create(){
     });
     assert.equal(response.status,201);
     const {user}=await response.json();
+    await sql("INSERT INTO parking_vehicles (id,owner,registration,brand,model,colour,fuel,connector,is_default) VALUES(gen_random_uuid(),$1,'LOCAL-1','Test','A','Blue','EV','CCS',true)",[user.id]);
+    await assert.rejects(sql("INSERT INTO parking_vehicles (id,owner,registration,brand,model,colour,fuel,connector,is_default) VALUES(gen_random_uuid(),$1,'LOCAL-2','Test','B','Blue','EV','CCS',true)",[user.id]),{code:"23505"});
     await engine("slot",["EV",0,50,true]);
     await engine("editSlot",["EV",3,250,true]);
     await engine("charger",["C","EV","CCS",50]);
@@ -33,6 +35,7 @@ async function create(){
   }finally{await new Promise(resolve=>server.close(resolve));}
 }
 async function recover(){
+  assert.deepEqual(await sql("SELECT registration FROM parking_vehicles WHERE is_default"),[{registration:"LOCAL-1"}]);
   assert.equal((await sql("SELECT role FROM parking_users"))[0].role,"CUSTOMER");
   assert.equal((await engine("getSlot",["EV"])).slots[0].rate,250);
   const matches=async status=>(await engine("getSlots",["",status,3,250,250])).slots.map(s=>s.id);

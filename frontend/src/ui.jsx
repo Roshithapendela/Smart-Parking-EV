@@ -37,66 +37,7 @@ export function Theme() {
     </button>
   );
 }
-export function Landing() {
-  return (
-    <div className="landing">
-      <header>
-        <Brand />
-        <a className="desktop" href="#/how">
-          How it works
-        </a>
-        <Theme />
-        <a href="#/login">Sign in</a>
-        <a className="primary desktop" href="#/register">
-          Get started <ArrowRight />
-        </a>
-      </header>
-      <section className="hero">
-        <h1>
-          Intelligent Parking.
-          <br />
-          <em>Seamless Charging.</em>
-        </h1>
-        <p>
-          Find a space, reserve your arrival time and match your EV to a
-          compatible charger in one place.
-        </p>
-        <div className="row">
-          <a className="primary" href="#/register">
-            Create account <ArrowRight />
-          </a>
-          <a href="#/how">How it works</a>
-        </div>
-      </section>
-      <section className="steps" id="how">
-        <h2>How it works</h2>
-        <div className="metrics">
-          <article>
-            <SquareParking />
-            <h3>Find your space</h3>Compare available spaces by floor, hourly
-            rate and EV access.
-          </article>
-          <article>
-            <Route />
-            <h3>Reserve your time</h3>Choose your arrival and departure. Review
-            the slot and confirm your booking.
-          </article>
-          <article>
-            <PlugZap />
-            <h3>Charge on arrival</h3>Request power and a connector. ParkVolt
-            picks the lowest compatible power that meets your needs, or you can
-            join the queue.
-          </article>
-        </div>
-      </section>
-      <footer>
-        <Brand />
-        <a href="#/login">Sign in</a>
-        <a href="#/register">Register</a>
-      </footer>
-    </div>
-  );
-}
+export { Welcome as Landing } from "./premium.jsx";
 export function Modal({ title, close, drawer, children }) {
   const ref = useRef(null);
   useEffect(() => {

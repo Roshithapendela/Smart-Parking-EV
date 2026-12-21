@@ -103,10 +103,12 @@ export function LiveInbox({ refresh }) {
       closed = false,
       source;
     function sync() {
+      // Navigation fetches fresh data. An older event should still refresh the inbox.
+      const view = latest.current;
       clearTimeout(timer);
       timer = setTimeout(() => {
         load();
-        latest.current();
+        if (latest.current === view) view();
       }, 180);
     }
     function start() {

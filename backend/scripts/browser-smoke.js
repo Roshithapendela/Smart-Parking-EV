@@ -51,7 +51,23 @@ try {
   await page.getByRole("link", { name: "Sign in" }).first().waitFor();
   for (const width of [360, 768, 1024, 1920, 1440])
     await capture("landing", width);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),"Skip to main content");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"main");
+  await button("Try the preview").click();
+  await button("A03 Charging").click();
+  await button("EV charging").click();
+  await page.getByText("Charging preview").waitFor();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  assert.equal(await page.locator(".sampleEV svg").nth(1).evaluate(el=>getComputedStyle(el).animationName),"none");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await button("Switch theme").click();
+  await capture("preview-dark",1440);
+  await button("Switch theme").click();
   await page.getByRole("link", { name: "Sign in" }).first().click();
+  await capture("login",390);
+  await capture("login",1440);
   const password = randomBytes(24).toString("hex");
   await createAccount(
     { name: "Operator", email: "operator@example.test", password },
@@ -118,9 +134,18 @@ try {
   await chargerEdit.getByRole("button").click();
   await page.getByRole("cell", { name: "55", exact: true }).waitFor();
   await button("Details").click();
+  // A status mutation and its SSE refresh can arrive in either order.
+  const chargerUrl = "/api/chargers/Browser-C";
+  const responseFor = (path, method) => page.waitForResponse(response =>
+    new URL(response.url()).pathname === path && response.request().method() === method);
+  const disabled = responseFor(chargerUrl + "/status", "PATCH");
   await button("Disable").click();
+  assert.ok((await disabled).ok());
+  await button("Disable").waitFor({state:"hidden"});
   await page.getByRole("cell", { name: "Unavailable" }).waitFor();
-  await button("Details").click();
+  const detailsResponse = responseFor(chargerUrl, "GET");
+  await page.getByRole("row").filter({hasText:"Browser-C"}).getByRole("button",{name:"Details"}).click();
+  assert.equal((await (await detailsResponse).json()).enabled, false);
   await button("Enable").waitFor();
   await button("Close").click();
   await page.getByLabel("Filter connector").selectOption("CCS");

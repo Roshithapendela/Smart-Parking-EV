@@ -1,0 +1,134 @@
+:root{--radius:17px;--shadow:0 2px 5px #12223a04,0 12px 32px #12223a04;--bg:#f4f7f8;--ink:#102236;--green:#006d52;--accent:#21daa0;--muted:#4c6071;--border:#dce4e9}
+:root[data-theme=dark]{--bg:#09131f;--surface:#101f30;--border:#283c4c;--ink:#f2f7fb;--green:#69f4c6;--muted:#b0c3d4;--shadow:none}
+:where(button,input,select,summary,a):focus-visible{outline:3px solid #368eff;outline-offset:3px}
+button,select,input,.primary{border-radius:11px}
+button:disabled{cursor:default}
+.primary{color:#05291f;background:#23dea2}
+.primary:hover{background:#54f3bb}
+.skip{position:fixed;top:-150px;left:15px;background:var(--surface);padding:16px;z-index:100}
+.skip:focus{top:10px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-size:11px;line-height:1.55;font-weight:740;letter-spacing:.12em;text-transform:uppercase}
+.eyebrow svg{width:16px;height:16px}
+.showroomPage{max-width:1680px;margin:auto;padding:0 clamp(14px,3.7vw,70px)}
+.showroomPage header,.showroomPage footer{display:flex;align-items:center;gap:24px;background:none;padding:22px 0;border:none;position:relative;flex-wrap:wrap}
+.showroomPage .topLinks{display:flex;align-items:center;gap:20px}
+.showroomPage .topLinks button{background:none;padding:0;border:0}
+.showroomPage a:not(.primary){color:var(--ink)}
+.showroomPage .mobileNav{display:none}
+.showroomPage main{margin:0;padding:0;max-width:100%;outline:none}
+.drive{padding:clamp(40px,6.5vw,105px) 5%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:clamp(485px,42vw,720px);border-radius:30px;color:white;background:linear-gradient(90deg,#061421ef 0%,#091920cf 33%,#06152821 70%),url("../charging.jpg") center 63%/cover}
+.drive .eyebrow,.driverDesk .eyebrow,.operatorDesk .eyebrow{color:#74f9c9}
+.drive h1{margin:23px 0;font-size:clamp(44px,5.3vw,88px);font-weight:690;line-height:1.04;letter-spacing:-.067em}
+.drive em{color:#63f3bc;font-style:normal}
+.drive p{max-width:395px;color:#f2f7f8;font-size:clamp(16px,1.25vw,20px)}
+.drive .row{margin-top:32px;gap:10px}
+.drive .row>*{padding:13px 21px}
+.drive button,.operatorDesk button,.driverDesk button:not(.primary){border-color:#ffffff52;background:#102333b0;color:white}
+.drive button:hover,.operatorDesk button:hover,.driverDesk button:not(.primary):hover{background:#24425a}
+.sequence,.showcase,.techStrip{padding:clamp(42px,6vw,92px) 4%}
+.sequence h2,.showcase h2{font-size:clamp(30px,3.4vw,54px);letter-spacing:-.052em;margin:12px 0 28px}
+.sequence>div{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.sequence article{background:var(--surface);padding:26px;border-radius:20px;border:1px solid var(--border)}
+.sequence article>svg{color:var(--green);width:30px;height:30px}
+.sequence article span{float:right;font-weight:650;color:var(--muted)}
+.sequence h3{font-size:21px;margin:26px 0 9px}
+.showcase{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;background:var(--surface);border:1px solid var(--border);border-radius:26px}
+.showcase p,.sequence p,.techStrip p{font-size:16px}
+.showcase .sample{font-size:13px}
+.showcase .row{margin:20px 0}
+.modelLot{background:#102034;color:white;padding:20px;border-radius:22px;min-width:0}
+.modelLot .row{margin:0 0 18px}
+.modelLot .row span{color:#76f7cc}
+.sampleGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sampleBay{background:#162e44;display:flex;position:relative;min-width:0;flex-direction:column;padding:5px;color:white;border:1px solid #718298;height:132px}
+.sampleBay .vehicle{height:90px;width:88%}
+.sampleBay span{font-size:29px;margin:auto}
+.sampleBay.Available{color:#55edb4;border:1.5px dashed #28dba7}
+.sampleBay.Maintenance{color:#ffbf6e;background:repeating-linear-gradient(-45deg,#ffaf201e 0 8px,#0b1e2a 8px 16px)}
+.sampleBay small{color:white}
+.sampleBay.Charging>svg:last-of-type{position:absolute;top:4px;right:3px;color:#73efc4;fill:#73efc4}
+.sampleBay[aria-pressed=true],.sampleBay:hover{outline:2px solid #7ef8d1;background-color:#154c50}
+.previewRoad{grid-column:1/-1;display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.1em}
+.previewRoad span{flex:1;border-top:2px dashed #97acc1}
+.sampleEV{height:320px;position:relative;display:grid;place-items:center}
+.sampleEV .vehicle{width:140px;height:265px}
+.sampleEV>svg:first-child{position:absolute;left:6%;width:50px;height:50px;color:#68f8c1}
+.sampleEV>svg:nth-child(2){position:absolute;width:100%;height:100%;stroke:#68f8c1;stroke-dasharray:3 2;fill:none;animation:flow 1.6s linear infinite}
+.techStrip{display:flex;gap:40px;align-items:center}
+.techStrip h3{min-width:190px;font-size:23px}
+.showroomPage footer{border-top:1px solid var(--border)}
+.app aside{background:#0b1b2c;color:white;gap:25px;border:0;padding:24px 13px}
+.app aside .brand{color:white}
+.app aside button{background:transparent;color:#ccdae6;font-size:13px;min-height:44px}
+.app aside button:hover{background:#172e41}
+.app aside [aria-current=page]{background:#103d3b;color:#70f7c9;box-shadow:inset 3px 0 #41e3b0}
+.app aside :focus-visible,.driverDesk :focus-visible,.drive :focus-visible{outline-color:#64e8ff}
+.app aside nav{gap:4px}
+.workspace>header{background:var(--surface);border-bottom:1px solid var(--border)}
+.workspace main{max-width:1680px;margin-inline:auto}
+.workspace main:focus{outline:none}
+.workspace main .panel,.metrics>button,dialog,.auth form,.memberGrid article{box-shadow:var(--shadow);border-radius:var(--radius)}
+.workspace .heading h1{font-size:clamp(24px,2.2vw,36px);letter-spacing:-.05em}
+.workspace th{background:var(--bg);font-size:12px}
+.workspace td{padding-block:16px}
+.driverDesk,.operatorDesk{color:white;display:grid;gap:24px;grid-template-columns:minmax(0,1.5fr) minmax(235px,1fr);align-items:center;padding:clamp(22px,3.2vw,46px);background:#0c2132;border-radius:22px;overflow:hidden}
+.driverDesk h2,.operatorDesk h2{font-size:clamp(26px,2.45vw,40px);letter-spacing:-.052em;margin:13px 0}
+.driverDesk p,.operatorDesk p{color:#c2d1df;margin-bottom:18px}
+.driverDesk .deskCar{display:grid;gap:4px;border:0;min-height:160px;justify-items:center;background:radial-gradient(ellipse,#29475b,#102638);padding:14px}
+.deskCar .vehicle{width:100px;height:165px;transform:rotate(70deg);margin:-18px auto;filter:drop-shadow(6px 14px 12px #0006)}
+.deskCar small{color:#9bedd7}
+.deskCar>svg:not(.vehicle){width:50px;height:50px;color:#75ebc3}
+.operatorDesk progress{width:100%;height:10px;accent-color:#34dfab}
+.operatorDesk .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.operatorDesk button{white-space:normal;justify-content:space-between}
+.dailyGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.dailyGrid .panel{display:flex;flex-direction:column;gap:15px;align-items:flex-start}
+.dailyGrid button{flex-wrap:wrap;text-align:left;justify-content:space-between;width:100%;white-space:normal;margin-top:auto}
+.dailyGrid .updatesDesk{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.updatesDesk .eyebrow{grid-column:1/-1}
+.dailyGrid .chargeClock{flex-wrap:wrap}
+.dailyGrid .durationDial{display:none}
+.energyBill{border-block:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:15px 0;margin:14px 0}
+.energyBill b{font-size:20px;color:var(--green)}
+.energyBill small{width:100%}
+.chargePanel .evScene{background:radial-gradient(ellipse at center,#334755 0%,#081726 79%);min-height:410px}
+.chargePanel .evScene .vehicle{height:80%;width:46%;left:28%;top:10%}
+.chargePanel .evScene .station{color:#85f2d3}
+.evScene .cable{filter:drop-shadow(0 0 2px #43efbd)}
+.cameraReader{margin:16px 0}
+.cameraReader video{display:block;width:min(100%,480px);border-radius:16px;margin:16px auto;background:#071828;max-height:45vh}
+.visits .weekGrid button{border-radius:12px}
+.visits .weekGrid [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent)}
+.planner .review,.ticket,.cash{background:#0c2434}
+.planner button[aria-pressed=true],.choices button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--green)}
+.payReview{display:grid;gap:20px;padding:18px}
+.payReview h2{font-size:36px}
+.payReview small{color:var(--green);letter-spacing:.12em;font-weight:700}
+.payReview p{line-height:1.65}
+.motor .showroom{height:232px}
+.motor .showroom .vehicle{width:115px;height:225px}
+.motor button[aria-pressed=true]{opacity:1;cursor:default}
+.facility .road{padding-inline:12px;background:#0d1928;min-height:66px;border-block:1px solid #728498}
+.facility .road b{border:1px solid #688796;color:#a3efcf;border-radius:6px;padding:4px 8px;font-size:10px}
+.bayHero{position:relative}
+.bayHero .vehicle{position:absolute;right:18px;top:10%;height:80%;width:65px}
+.facility .lot{transition:width .25s,min-width .25s;animation:enterFloor .3s ease}
+.asphalt{scroll-behavior:smooth}
+@keyframes enterFloor{from{opacity:.45;transform:translateY(5px)}}
+@media(max-width:1050px){.dailyGrid{grid-template-columns:1fr 1fr}.operatorDesk,.driverDesk{grid-template-columns:1fr}.driverDesk .deskCar{min-height:134px}.showcase{gap:24px}}
+@media(max-width:850px){.showroomPage .topLinks{display:none}.showroomPage .mobileNav{display:flex}.showroomPage header{gap:10px;padding:14px 0}.popLinks{position:absolute;top:90%;right:0;z-index:5;padding:16px;background:var(--surface);box-shadow:0 16px 40px #00132d30;border-radius:14px;display:grid;gap:16px}.sequence>div,.showcase{grid-template-columns:1fr}.drive{background-position:58% center}.sequence{padding-inline:0}.techStrip{display:grid;gap:15px}}
+@media(max-width:640px){
+.showroomPage .brand{font-size:18px;gap:5px}.showroomPage .brand img{width:28px}
+.showroomPage header button{padding:8px;min-height:40px}
+.drive{min-height:565px;padding:30px 21px;justify-content:start;border-radius:19px;background:linear-gradient(#061421 0%,#061421 33%,#0614218c 58%,#06142100 78%),url("../charging.jpg") 78% bottom/auto 66% no-repeat,#061421}
+.drive h1{font-size:clamp(32px,8.6vw,48px);margin:20px 0 13px}
+.drive p{font-size:15px}
+.drive .row{margin-top:23px;gap:7px}
+.drive .row>*{font-size:13px;padding:10px}
+.modelLot{padding:13px}.sampleGrid{gap:7px}.sampleBay{height:113px}.sampleBay .vehicle{height:75px}
+.dailyGrid,.dailyGrid .updatesDesk{grid-template-columns:minmax(0,1fr)}
+.operatorDesk .row{grid-template-columns:1fr}
+.chargePanel .evScene{min-height:310px}
+.showroomPage footer{gap:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

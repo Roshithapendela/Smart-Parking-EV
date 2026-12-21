@@ -142,6 +142,14 @@ try {
     });
   }
   await engine("tick");
+  await btn("My Garage").click();
+  await btn("Make default").first().click();
+  await btn("Default vehicle").waitFor();
+  await btn("Home").click();
+  await page.getByText("Kia EV6",{exact:false}).first().waitFor();
+  await shot("driver-home");
+  await shot("driver-home-mobile",360);
+  await page.setViewportSize({width:1440,height:1000});
   await btn("Visit calendar").click();
   await btn("Parking pass").first().waitFor();
   await shot("calendar");
@@ -175,6 +183,35 @@ try {
   await btn("Sign out").click();
   await signIn(operator);
   await btn("Visit calendar").click();
+  await page.evaluate(()=>{
+ Object.defineProperty(navigator.mediaDevices,"getUserMedia",{configurable:true,value:async()=>{throw new DOMException("Denied","NotAllowedError")}});
+ });
+ await btn("Start camera").click();
+ await page.getByText(/Camera permission denied/).waitFor();
+ await page.evaluate(async bytes=>{
+ const img=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:"image/png"}));
+ const c=document.createElement("canvas");c.width=c.height=img.width;
+ const ctx=c.getContext("2d");
+ window.emitQR=()=>{const repeat=setInterval(()=>{if(!window.cameraStream.active)clearInterval(repeat);else ctx.drawImage(img,0,0)},100)};
+ Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{window.cameraStream=c.captureStream(5);ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);return window.cameraStream}});
+ },[...qr]);
+ await btn("Start camera").click();
+ await page.getByText("Hold the pass inside the frame.").waitFor().catch(async err=>{console.log(await page.locator(".cameraReader").innerText());throw err});
+ await page.evaluate(()=>window.emitQR());
+ await page.getByText(/Scan paused/).waitFor().catch(async err=>{console.log(await page.locator(".cameraReader").innerText());throw err});
+ const pass=await field("Pass code").inputValue();
+ assert.equal(pass.length,64);
+ await shot("camera");
+ await btn("Clear pass").click();
+ await page.getByText(/Already scanned/).waitFor();
+ assert.equal(await field("Pass code").inputValue(),"");
+ await btn("Stop camera").click();
+ await page.waitForFunction(()=>window.cameraStream.getTracks().every(t=>t.readyState==="ended"));
+ await field("Pass code").fill("0".repeat(64));
+ await btn("Verify check-in").click();
+ await page.getByText(/Pass is invalid/).waitFor();
+ await btn("Clear pass").click();
+ console.log("PASS denied permission, local camera stream, duplicate suppression, shutdown and invalid manual entry");
   await field("Scan QR image").setInputFiles({
     name: "code.png",
     mimeType: "image/png",
@@ -187,6 +224,8 @@ try {
   await btn("EV charging").click();
   await page.locator(".identity strong").waitFor();
   await btn("Switch theme").click();
+  await page.getByText("Estimated cost",{exact:true}).waitFor();
+  assert.equal(await page.locator(".cable").first().evaluate(el=>getComputedStyle(el).animationName),"flow");
   await shot("charging");
   await shot("charging-mobile", 390);
   await page.setViewportSize({ width: 1440, height: 1000 });
