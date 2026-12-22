@@ -7,7 +7,8 @@ import {
 } from "../../frontend/src/mocks/generateDemoData.js";
 import { demoTarget, neonTarget } from "../scripts/demo-target.js";
 import { seedDemo } from "../src/services/demo.js";
-import { engine, closeEngine } from "../src/services/engine.js";
+import {seedGarages} from "../src/services/seedGarages.js";
+import { engine, accountTransaction, closeEngine } from "../src/services/engine.js";
 
 test("deterministic demo, valid references, reservations, sessions and scenario counts", () => {
   const config = { now: 1797423627 };
@@ -86,4 +87,17 @@ test("remote demo guard requires an explicit dedicated database and rotation con
   assert.equal(neonTarget(name, target, true), name);
   delete process.env.PARKVOLT_DEMO_DATABASE_URL;
   delete process.env.DATABASE_URL;
+});
+
+test("synthetic garages preserve defaults and skip repeated seeds",async t=>{
+  delete process.env.DATABASE_URL;
+  process.env.PARKING_DATA_DIR="memory://";
+  t.after(closeEngine);
+  const data=generateDemoData();
+  await seedDemo(data);
+  await accountTransaction(async db=>{
+    assert.equal(await seedGarages(db,data.users,true),0);
+    const {rows:[row]}=await db.query("SELECT count(*)::int n,count(distinct fuel)::int fuels FROM parking_vehicles WHERE is_default");
+    assert.deepEqual(row,{n:50,fuels:4});
+  });
 });

@@ -3,10 +3,6 @@ import {
   Sun,
   Moon,
   X,
-  ArrowRight,
-  SquareParking,
-  PlugZap,
-  Route,
   ArrowUpDown,
   Inbox,
 } from "lucide-react";
@@ -92,7 +88,7 @@ export function Table({ title, rows, columns, actions, ordered = false }) {
           No records yet.
         </div>
       ) : (
-        <div className="scroll">
+        <div className="scroll" role="region" aria-label={title || "Scrollable table"} tabIndex={0}>
           <table>
             <thead>
               <tr>

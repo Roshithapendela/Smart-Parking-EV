@@ -52,3 +52,8 @@ yarn-error.log*
 *.key
 
 backend/.demo-data/
+
+# Private PostgreSQL archives and local restore copies
+*.dump
+*.backup
+*.bak

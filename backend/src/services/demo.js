@@ -77,6 +77,7 @@ export function compareDemo(expected, actual) {
   }
 }
 
+import {seedGarages} from "./seedGarages.js";
 export async function seedDemo(data, password, database, append=false) {
   if (
     !append && process.env.DATABASE_URL &&
@@ -129,6 +130,7 @@ export async function seedDemo(data, password, database, append=false) {
  SELECT id,name,email,encoded,'CUSTOMER' FROM jsonb_to_recordset($1) AS a(id uuid,name text,email text,encoded text)`,
       [JSON.stringify(accounts)],
     );
+    await seedGarages(db,data.users,true);
     await importDemoCommands(db,commands,(state,prior)=>{
       if(!append)return compareDemo(data,state);
       const additions={};
