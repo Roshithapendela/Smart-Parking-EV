@@ -1,0 +1,16 @@
+digraph G { graph [bgcolor="white" rankdir=LR pad=.22 nodesep=.26 ranksep=.50]; node [fontname="Arial" fontsize=12 shape=box style="rounded,filled" fillcolor="#e6faf4" color="#087661" fontcolor="#13293c" margin=".17,.12"];edge [fontname="Arial" fontsize=10 color="#22688b" arrowsize=.65];
+n18 [label="public.parking_users\lid uuid PK\lname text\lemail text\lpassword_hash text\lrole text\lstatus text\lcreated_at timestamptz\lupdated_at timestamptz\lphone text\lpreferred_connector text\lpreferred_floor int4\l"];
+n3 [label="parkvolt.parking_slots\lid text PK\lfloor int4\lrate int4\lavailable bool\lev bool\lmaintenance bool\l"];
+n4 [label="parkvolt.reservations\lid text PK\lslot text FK\lcustomer text\lstart int8\lend int8\lstatus text\lchecked_in bool\l"];
+n3 -> n4 [label="1 : 0..*"];
+n11 [label="public.parking_coordinates\lfloor int4 PK\lsection int4 PK\lpositions jsonb\lreverse_lane bool\l"];
+n15 [label="public.parking_passes\lbooking text PK\lowner uuid FK\ldigest text\lcheckout bool\lexpires int8\l"];
+n18 -> n15 [label="1 : 0..*"];
+n19 [label="public.parking_vehicle_history\lkind text PK\lrequest_id text PK\lowner uuid PK FK\lvehicle jsonb\l"];
+n18 -> n19 [label="1 : 0..*"];
+n4 -> n15 [style=dashed color="#9b6500"];
+n18 -> n4 [style=dashed color="#9b6500"];
+n19 -> n4 [style=dashed color="#9b6500"];
+n11 -> n3 [style=dashed color="#9b6500"];
+
+}

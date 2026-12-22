@@ -1,0 +1,21 @@
+digraph G { graph [bgcolor="white" rankdir=LR pad=.22 nodesep=.26 ranksep=.50]; node [fontname="Arial" fontsize=12 shape=box style="rounded,filled" fillcolor="#e6faf4" color="#087661" fontcolor="#13293c" margin=".17,.12"];edge [fontname="Arial" fontsize=10 color="#22688b" arrowsize=.65];
+n12 [label="public.parking_engine_events\lid int8 PK\lcommand text\l"];
+n14 [label="public.parking_migrations\lversion int4 PK\l"];
+n3 [label="parkvolt.parking_slots\lid text PK\lfloor int4\lrate int4\lavailable bool\lev bool\lmaintenance bool\l"];
+n4 [label="parkvolt.reservations\lid text PK\lslot text FK\lcustomer text\lstart int8\lend int8\lstatus text\lchecked_in bool\l"];
+n3 -> n4 [label="1 : 0..*"];
+n0 [label="parkvolt.chargers\lid text PK\lslot text FK\lconnector text\lpower float8\lenabled bool\lavailable bool\l"];
+n3 -> n0 [label="1 : 0..*"];
+n1 [label="parkvolt.charging_sessions\lid text PK\lcustomer text\lcharger text\lslot text\lstart int8\lend int8\lstatus text\l"];
+n6 [label="parkvolt.waiting_queue\lid text PK\lcustomer text\lconnector text\lpower float8\lenergy float8\lposition int4\l"];
+n2 [label="parkvolt.notifications\lid int8 PK\lcustomer text\lkind text\lrecord_id text\lmessage text\lcreated_at timestamptz\lread_at timestamptz\lemail_status text\lemail_due timestamptz\lemail_attempts int4\l"];
+n12 -> n0 [style=dashed color="#9b6500"];
+n12 -> n1 [style=dashed color="#9b6500"];
+n12 -> n4 [style=dashed color="#9b6500"];
+n12 -> n6 [style=dashed color="#9b6500"];
+n6 -> n1 [style=dashed color="#9b6500"];
+n3 -> n1 [style=dashed color="#9b6500"];
+n0 -> n1 [style=dashed color="#9b6500"];
+n12 -> n3 [style=dashed color="#9b6500"];
+
+}

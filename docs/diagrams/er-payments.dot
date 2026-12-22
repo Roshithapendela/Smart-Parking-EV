@@ -1,0 +1,20 @@
+digraph G { graph [bgcolor="white" rankdir=LR pad=.22 nodesep=.26 ranksep=.50]; node [fontname="Arial" fontsize=12 shape=box style="rounded,filled" fillcolor="#e6faf4" color="#087661" fontcolor="#13293c" margin=".17,.12"];edge [fontname="Arial" fontsize=10 color="#22688b" arrowsize=.65];
+n18 [label="public.parking_users\lid uuid PK\lname text\lemail text\lpassword_hash text\lrole text\lstatus text\lcreated_at timestamptz\lupdated_at timestamptz\lphone text\lpreferred_connector text\lpreferred_floor int4\l"];
+n10 [label="public.parking_bills\lid uuid PK\linvoice int8\lcustomer uuid FK\lkind text\lreference text\llocation text\lbegins int8\lseconds int8\ldetails jsonb\ldiscount int8\lrate int4\lpolicy jsonb\lsubtotal int8\ltax int8\ltotal int8\lstatus text\lissued timestamptz\lcancelled timestamptz\lpaid_at timestamptz\lpayment_id text\lrefund_due int8\lrefund_key uuid\lrefund_id text\lrefund_at timestamptz\lrefund_status text\l"];
+n18 -> n10 [label="1 : 0..*"];
+n7 [label="public.parking_attempts\lid uuid PK\lbill uuid FK\lsession_id text\lstate text\lcreated timestamptz\l"];
+n10 -> n7 [label="1 : 0..*"];
+n13 [label="public.parking_gateway_events\lid text PK\levent_type text\lreceived timestamptz\l"];
+n9 [label="public.parking_billing_policy\lsingleton bool PK\ldiscount_bps int4\lev_hourly int4\ltax_bps int4\lcutoff_minutes int4\learly_bps int4\llate_bps int4\l"];
+n2 [label="parkvolt.notifications\lid int8 PK\lcustomer text\lkind text\lrecord_id text\lmessage text\lcreated_at timestamptz\lread_at timestamptz\lemail_status text\lemail_due timestamptz\lemail_attempts int4\l"];
+n4 [label="parkvolt.reservations\lid text PK\lslot text FK\lcustomer text\lstart int8\lend int8\lstatus text\lchecked_in bool\l"];
+n1 [label="parkvolt.charging_sessions\lid text PK\lcustomer text\lcharger text\lslot text\lstart int8\lend int8\lstatus text\l"];
+n9 -> n10 [style=dashed color="#9b6500"];
+n18 -> n4 [style=dashed color="#9b6500"];
+n18 -> n1 [style=dashed color="#9b6500"];
+n18 -> n2 [style=dashed color="#9b6500"];
+n4 -> n10 [style=dashed color="#9b6500"];
+n1 -> n10 [style=dashed color="#9b6500"];
+n13 -> n7 [style=dashed color="#9b6500"];
+
+}

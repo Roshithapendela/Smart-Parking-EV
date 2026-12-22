@@ -1,0 +1,5 @@
+digraph G { graph [bgcolor="white" rankdir=LR pad=.22 nodesep=.26 ranksep=.50]; node [fontname="Arial" fontsize=12 shape=box style="rounded,filled" fillcolor="#e6faf4" color="#087661" fontcolor="#13293c" margin=".17,.12"];edge [fontname="Arial" fontsize=10 color="#22688b" arrowsize=.65];
+f00 [label="Finalize cost"]; f01 [label="Test Checkout"]; f02 [label="Verify Stripe state"]; f03 [label="Receipt"]; f00 -> f01 -> f02 -> f03;
+f10 [label="Request refund"]; f11 [label="Check policy"]; f12 [label="Submit"]; f13 [label="Reconcile"]; f10 -> f11 -> f12 -> f13;
+f20 [label="Record notice"]; f21 [label="Claim eligible email"]; f22 [label="Brevo"]; f23 [label="Record result"]; f20 -> f21 -> f22 -> f23;
+}
