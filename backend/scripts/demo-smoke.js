@@ -9,7 +9,6 @@ import { once } from "node:events";
 import {
   generateDemoData,
   scenarios,
-  summary,
 } from "../../frontend/src/mocks/generateDemoData.js";
 import { seedDemo, verifyRecovery } from "../src/services/demo.js";
 import { createAccount } from "../src/services/accounts.js";
@@ -56,9 +55,9 @@ async function listen() {
   await once(server, "listening");
   url = "http://127.0.0.1:" + server.address().port;
 }
-async function login(email) {
+async function login(email,admin=false) {
   const p = await open();
-  await p.goto(url + "/#/login");
+  await p.goto(url + (admin?"/#/admin/login":"/#/login"));
   await p.getByLabel("Email").fill(email);
   await p.getByLabel("Password", { exact: true }).fill(password);
   await button(p, "Sign in").click();
@@ -142,7 +141,7 @@ async function seeded() {
   await createAccount({ email, password, name: "Demo operator" }, "ADMIN");
   await listen();
   const driver = await login(data.users[0].email);
-  const admin = await login(email);
+  const admin = await login(email,true);
   await nav(driver, "Parking layout");
   await driver.getByLabel("Parking floor").selectOption("2");
   await driver.locator(".space[aria-label^=TP02]").first().waitFor();

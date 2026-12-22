@@ -34,11 +34,14 @@ auth.post("/register",async(req,res)=>{
     return res.status(400).json({error:{message:"Invalid registration fields"}});
   res.status(201).json({user:await createAccount(req.body)});
 });
-auth.post("/login",async(req,res)=>{
+// The route selects the required role. Never use a role supplied in JSON.
+for (const [path, role] of [["/login","CUSTOMER"],["/admin/login","ADMIN"]]) {
+  auth.post(path,async(req,res)=>{
   await limitAttempt("login:"+req.ip,60);
-  const result=await login(req.body?.email,req.body?.password,token(req));
+  const result=await login(req.body?.email,req.body?.password,token(req),role);
   res.cookie(cookie,result.token,{...options,maxAge:lifetime}).json({user:demo?{...result.user,demo:true}:result.user});
-});
+  });
+}
 auth.get("/me",authenticated,(req,res)=>res.json({user:demo?{...req.user,demo:true}:req.user}));
 auth.post("/logout",authenticated,async(req,res)=>{
   await revoke(token(req));

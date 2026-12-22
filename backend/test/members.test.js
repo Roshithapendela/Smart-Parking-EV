@@ -41,7 +41,7 @@ test("profile, garage snapshots, permissions and credential rotation", async (t)
       status,
       method + " " + path + " returned " + r.status,
     );
-    return path === "auth/login"
+    return path.endsWith("/login")
       ? r.headers.get("set-cookie")?.split(";")[0]
       : r.json();
   }
@@ -56,7 +56,7 @@ test("profile, garage snapshots, permissions and credential rotation", async (t)
   const { id } = await createAccount(a);
   await createAccount(b);
   await createAccount(admin, "ADMIN");
-  const login = (u) => call("", "auth/login", u);
+  const login = (u) => call("", u===admin?"auth/admin/login":"auth/login", u);
   const ca = await login(a),
     cb = await login(b),
     op = await login(admin);

@@ -22,7 +22,7 @@ test("account lifecycle, role boundaries and private record ownership",async t=>
   const account=email=>({name:"Driver",email,password:randomBytes(24).toString("hex")});
   const alice=account("alice@example.test"),bob=account("bob@example.test"),operator=account("operator@example.test");
   async function signIn(user){
-    const {headers,data}=await post("auth/login",200,user);
+    const {headers,data}=await post(user===operator?"auth/admin/login":"auth/login",200,user);
     assert.ok(!("password_hash" in data.user));
     const header=headers.get("set-cookie");
     assert.match(header,/HttpOnly/i);assert.match(header,/SameSite=Strict/i);

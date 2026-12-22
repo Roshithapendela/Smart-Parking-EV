@@ -72,39 +72,6 @@ function NewPassword() {
     </>
   );
 }
-export function Recovery({ token, done }) {
-  const { busy, run, info } = useAction();
-  return (
-    <>
-      <form
-        onSubmit={formAction(run, async (data) => {
-          if (token) {
-            await api("auth/reset", { ...data, token });
-            done();
-            return;
-          }
-          await api("auth/forgot", data);
-          return "If your customer account is active, check your email for a link valid for 20 minutes.";
-        })}
-      >
-        <h2>{token ? "Choose a new password" : "Recover your account"}</h2>
-        {token ? (
-          <NewPassword />
-        ) : (
-          <label>
-            Email
-            <input type="email" name="email" required maxLength={254} />
-          </label>
-        )}
-        {info}
-        <button className="primary" disabled={busy}>
-          {token ? "Reset password" : "Send reset link"}
-        </button>
-      </form>
-      <a href="#/login">Back to sign in</a>
-    </>
-  );
-}
 export function Profile({ profile }) {
   const { user, setUser } = useAuth(),
     edit = useAction(),

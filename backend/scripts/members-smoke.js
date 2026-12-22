@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { app } from "../src/app.js";
-import { engine, closeEngine } from "../src/services/engine.js";
+import { closeEngine } from "../src/services/engine.js";
 import { closeStreams } from "../src/routes/streams.js";
 import { createAccount } from "../src/services/accounts.js";
 delete process.env.DATABASE_URL;
@@ -18,7 +18,7 @@ try {
     name: "Taylor",
     password: randomUUID(),
   };
-  const driver = await createAccount(login);
+  await createAccount(login);
   browser = await chromium.launch(
     process.env.BROWSER_PATH
       ? { executablePath: process.env.BROWSER_PATH }
@@ -68,7 +68,7 @@ try {
       ? page.getByRole("combobox", { name, exact: true })
       : page.getByLabel(name, { exact: true });
   async function signIn(user) {
-    await page.goto(path + "login");
+    await page.goto(path + (user===operator?"admin/login":"login"));
     await field("Email").fill(user.email);
     await field("Password").fill(user.password);
     await btn("Sign in").click();
@@ -137,7 +137,9 @@ try {
   await page.getByText(/check your email/).waitFor();
   assert.ok(token);
   await page.goto(path + "reset/" + token);
-  await field("New password").fill(randomUUID());
+  const nextPassword=randomUUID();
+  await field("New password").fill(nextPassword);
+  await field("Confirm password").fill(nextPassword);
   await btn("Reset password").click();
   await btn("Sign in").waitFor();
   await signIn(operator);

@@ -49,7 +49,7 @@ test("Stripe test mode, signed events, idempotent settlement, refunds, PDFs and 
     const email = name + "@parkvolt.example",
       password = randomUUID();
     const { id } = await createAccount({ email, password, name }, role);
-    const { token } = await login(email, password, "");
+    const { token } = await login(email, password, "", role);
     const call = async (
       path = "",
       body,

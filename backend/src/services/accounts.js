@@ -57,17 +57,17 @@ export async function limitAttempt(key,max){
   });
   if(attempts>max)throw new ServiceError(429,"Too many attempts. Try again later.");
 }
-export async function login(email,password,oldToken){
+export async function login(email,password,oldToken,role="CUSTOMER"){
   email=emailValue(email);
   if(typeof password!=="string"||!password.length||Buffer.byteLength(password)>256)throw new ServiceError(400,"Invalid password");
   await limitAttempt("account:"+email,10);
   const row=await accountTransaction(async db=>(await db.query("SELECT "+publicFields+",password_hash FROM parking_users WHERE email=$1",[email])).rows[0]);
   const [,salt,expected]=row?.password_hash.split("$")??[];
   const actual=await hash(password,salt??dummySalt);
-  if(!row||!timingSafeEqual(actual,Buffer.from(expected,"hex"))||row.status!=="ACTIVE")throw new ServiceError(401,"Invalid email or password");
+  if(!row||!timingSafeEqual(actual,Buffer.from(expected,"hex"))||row.status!=="ACTIVE"||row.role!==role)throw new ServiceError(401,"Invalid email or password");
   const token=randomBytes(32).toString("hex");
   await accountTransaction(async db=>{
-    const active=await db.query("SELECT id FROM parking_users WHERE id=$1 AND password_hash=$2 AND status='ACTIVE' FOR UPDATE",[row.id,row.password_hash]);
+    const active=await db.query("SELECT id FROM parking_users WHERE id=$1 AND password_hash=$2 AND status='ACTIVE' AND role=$3 FOR UPDATE",[row.id,row.password_hash,role]);
     if(!active.rows.length)throw new ServiceError(401,"Invalid email or password");
     await db.query("DELETE FROM parking_sessions WHERE digest=$1 OR expires_at<=now()",[digest(oldToken)]);
     await db.query("INSERT INTO parking_sessions VALUES($1,$2,now()+interval '8 hours')",[digest(token),row.id]);

@@ -90,13 +90,13 @@ export function settings(env = process.env) {
 export function render(
   kind,
   origin,
-  { message = "", token, preview = false } = {},
+  { message = "", token, admin = false, preview = false } = {},
 ) {
   const [subject, title, body, action] = copy[kind];
   const reset = kind === "reset";
   if (reset && !preview && !/^[a-f0-9]{64}$/.test(token || ""))
     throw Error("Missing reset token");
-  const link = origin + (reset ? "/#/reset/" + token : (["refund","payment"].includes(kind)?"/#/billing":"/#/customer"));
+  const link = origin + (reset ? (admin ? "/#/admin/reset/" : "/#/reset/") + token : (["refund","payment"].includes(kind)?"/#/billing":"/#/customer"));
   const label = preview
     ? "TEST PREVIEW • No action required"
     : reset

@@ -58,8 +58,8 @@ async function replace(db, id, encoded) {
 export function mailer() {
   if (process.env.EMAIL_PROVIDER?.toLowerCase()==="brevo") {
     if (!settings()) throw new ServiceError(503,"Password recovery is not configured");
-    return async (email, token) => {
-      const {status}=await sendBrevo(email,"reset",{token});
+    return async (email, token, role) => {
+      const {status}=await sendBrevo(email,"reset",{token,admin:role==="ADMIN"});
       if(status!=="accepted" && status!=="skipped")throw Error("Delivery failed");
     };
   }
@@ -81,28 +81,28 @@ export function mailer() {
     auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
     connectionTimeout: 10000,
   });
-  return (email, token) =>
-    transport.sendMail({
+  return (email, token, role) =>
+    /@example\.(com|org|net)$/i.test(email) ? Promise.resolve() : transport.sendMail({
       from: SMTP_FROM,
       to: { address: email, name: "" },
       subject: "Reset your ParkVolt password",
       text:
         "Open this link within 20 minutes to reset your password. If you didn't request it, ignore this email.\n" +
         APP_ORIGIN +
-        "/#/reset/" +
+        (role==="ADMIN" ? "/#/admin/reset/" : "/#/reset/") +
         token,
     });
 }
 
-export async function forgot(input, deliver) {
+export async function forgot(input, deliver, role="CUSTOMER") {
   const email = emailValue(input);
   await limitAttempt("recover:" + email, 4);
   const token = randomBytes(32).toString("hex");
   const created = await accountTransaction(async (db) => {
     const user = (
       await db.query(
-        "SELECT id FROM parking_users WHERE email=$1 AND status='ACTIVE' AND role='CUSTOMER' FOR UPDATE",
-        [email],
+        "SELECT id FROM parking_users WHERE email=$1 AND status='ACTIVE' AND role=$2 FOR UPDATE",
+        [email,role],
       )
     ).rows[0];
     if (!user) return false;
@@ -115,13 +115,13 @@ export async function forgot(input, deliver) {
   });
   if (created)
     void Promise.resolve()
-      .then(() => deliver(email, token))
+      .then(() => deliver(email, token, role))
       .catch(() => {
         failure("email");
       });
 }
 
-export async function reset(body) {
+export async function reset(body, role="CUSTOMER") {
   const invalid = () =>
     new ServiceError(400, "This link has expired or was already used");
   if (typeof body?.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token))
@@ -132,8 +132,8 @@ export async function reset(body) {
       await db.query(
         `SELECT u.id,u.name,u.email FROM parking_users u
       JOIN parking_resets r ON r.user_id=u.id WHERE r.digest=$1 AND r.expires_at>now()
-      AND u.status='ACTIVE' FOR UPDATE OF u`,
-        [key],
+      AND u.status='ACTIVE' AND u.role=$2 FOR UPDATE OF u`,
+        [key,role],
       )
     ).rows[0];
     if (!row) throw invalid();

@@ -5,6 +5,8 @@
   "description": "API for smart parking and EV charging allocation.",
   "type": "module",
   "scripts": {
+    "test:portals": "node scripts/portals-smoke.js",
+    "test:responsive": "node scripts/responsive-smoke.js",
     "test:billing": "node scripts/billing-smoke.js",
     "test:visits": "node scripts/visits-smoke.js",
     "test:members": "node scripts/members-smoke.js",

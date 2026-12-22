@@ -67,7 +67,7 @@ button:disabled{cursor:default}
 .workspace>header{background:var(--surface);border-bottom:1px solid var(--border)}
 .workspace main{max-width:1680px;margin-inline:auto}
 .workspace main:focus{outline:none}
-.workspace main .panel,.metrics>button,dialog,.auth form,.memberGrid article{box-shadow:var(--shadow);border-radius:var(--radius)}
+.workspace main .panel,.metrics>button,dialog,.memberGrid article{box-shadow:var(--shadow);border-radius:var(--radius)}
 .workspace .heading h1{font-size:clamp(24px,2.2vw,36px);letter-spacing:-.05em}
 .workspace th{background:var(--bg);font-size:12px}
 .workspace td{padding-block:16px}
@@ -132,3 +132,26 @@ button:disabled{cursor:default}
 .showroomPage footer{gap:12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* Preserve native scrolling. Fine pointers and keyboard focus retain a visible cue. */
+@media (forced-colors: none) {
+  html, body, aside, nav, dialog, .scroll, .asphalt, .bayHero, .heatScroll,
+  [role="dialog"], .inbox, .weekGrid, .workspace {
+    scrollbar-width: thin;
+    scrollbar-color: #738896 transparent;
+  }
+  @media (pointer: coarse) {
+    :is(html,body,aside,nav,dialog,.scroll,.asphalt,.bayHero,.heatScroll,[role="dialog"],.inbox,.weekGrid,.workspace):not(:focus-within) {
+      scrollbar-width: none;
+    }
+    :is(html,body,aside,nav,dialog,.scroll,.asphalt,.bayHero,.heatScroll,[role="dialog"],.inbox,.weekGrid,.workspace):not(:focus-within)::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+.scroll:focus-visible, .asphalt:focus-visible {
+  outline: 3px solid var(--accent, #00875f);
+  outline-offset: -3px;
+}
+
+.parkingSymbol::before { content: "P"; }

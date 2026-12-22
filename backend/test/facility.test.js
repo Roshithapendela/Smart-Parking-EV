@@ -18,7 +18,7 @@ test("parking, bookings, charging and queue survive a PostgreSQL/worker restart"
   const credentials={name:"Operator",email:"operator@example.test",password:randomBytes(24).toString("hex")};
   await createAccount(credentials,"ADMIN");
   const headers={"content-type":"application/json","X-Parking-Request":"1"};
-  const login=await fetch(url+"auth/login",{method:"POST",headers,body:JSON.stringify(credentials)});
+  const login=await fetch(url+"auth/admin/login",{method:"POST",headers,body:JSON.stringify(credentials)});
   assert.equal(login.status,200,await login.text());
   headers.cookie=login.headers.get("set-cookie").split(";")[0];
   async function post(route,body,status=200){

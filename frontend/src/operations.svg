@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440">
+<defs>
+ <linearGradient id="wall"><stop stop-color="#214960"/><stop offset="1" stop-color="#102a43"/></linearGradient>
+ <linearGradient id="rim"><stop stop-color="#3bc89f"/><stop offset="1" stop-color="#9afdd8"/></linearGradient>
+ <pattern id="grid" width="96" height="48" patternUnits="userSpaceOnUse"><path d="M0 24 48 0 96 24 48 48Z" stroke="#83b2cd" stroke-opacity=".18" fill="none"/></pattern>
+ <g id="deck">
+  <path d="M68 155 321 282 532 176V193L321 299 68 172Z" fill="url(#wall)" stroke="#47728b"/>
+  <path d="M68 160 321 287 532 181" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <path d="M68 155 279 49 532 176 321 282Z" fill="#1e4056" stroke="#79a5ba" stroke-width="2"/>
+  <g transform="matrix(1 .5 -1 .5 280 60)">
+   <path d="M0 0H230V188H0Z M0 64H230M0 124H230M46 0V64M92 0V64M138 0V64M184 0V64M46 124V188M92 124V188M138 124V188M184 124V188" fill="none" stroke="#96bcd0" stroke-width="2"/>
+   <path d="M3 94H227" stroke="#aacadd" stroke-width="2" stroke-dasharray="10 7"/>
+   <path d="M81 84 94 94 81 104M156 84 169 94 156 104" stroke="white" stroke-width="3" fill="none"/>
+   <path d="M184 0H230V64H184Z" fill="#08795e" stroke="#5cf7be" stroke-width="3"/>
+  </g>
+ </g>
+ <g id="car">
+  <path d="M0 32 42 11 72 26V36L30 57 0 42Z" fill="#0b2337"/>
+  <path d="M0 29 9 24 20 10 41 0 72 16V26L30 47 0 32Z" fill="currentColor"/>
+  <path d="M8 25 19 12 49 27 38 40Z M42 34 51 25 67 17V22Z" fill="#12324a"/>
+  <path d="M1 32 9 36M21 42 28 45" stroke="#fff" stroke-width="3"/>
+ </g>
+ <g id="cars">
+  <use href="#car" x="237" y="64" color="#f0f9ff"/>
+  <use href="#car" x="329" y="110" color="#6f9fc3"/>
+  <use href="#car" x="431" y="158" color="#35ddab"/>
+  <use href="#car" x="140" y="149" color="#65a1dd"/>
+  <use href="#car" x="278" y="218" color="#f1faff"/>
+ </g>
+</defs>
+<path d="M0 0H600V440H0Z" fill="url(#grid)"/>
+<use href="#deck" y="118"/><use href="#cars" y="118"/>
+<use href="#deck" y="59"/><use href="#cars" y="59"/>
+<use href="#deck"/><use href="#cars"/>
+<g stroke="#a5c1d1" stroke-width="7"><path d="M70 169V289M321 297V416M530 191V311"/></g>
+<path d="M107 198V93" stroke="#8efbdd" stroke-width="5"/>
+<rect x="73" y="36" width="68" height="74" rx="12" fill="#008360" stroke="#8efbdd" stroke-width="3"/>
+<path d="M96 95V52H109Q133 52 123 73Q119 79 96 79" fill="none" stroke="white" stroke-width="8"/>
+<path d="M471 150V86" stroke="#62e4ba" stroke-dasharray="4 4"/>
+<circle cx="471" cy="68" r="26" fill="#063c42" stroke="#62e4ba" stroke-width="2"/>
+<path d="M476 47 456 71H469L466 88 486 63H473Z" fill="#6df9bb"/>
+</svg>

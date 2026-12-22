@@ -19,7 +19,7 @@ try {
     name: "Taylor",
     password: randomUUID(),
   };
-  const driver = await createAccount(login);
+  await createAccount(login);
   browser = await chromium.launch(
     process.env.BROWSER_PATH
       ? { executablePath: process.env.BROWSER_PATH }
@@ -69,7 +69,7 @@ try {
       ? page.getByRole("combobox", { name, exact: true })
       : page.getByLabel(name, { exact: true });
   async function signIn(user) {
-    await page.goto(path + "login");
+    await page.goto(path + (user===operator?"admin/login":"login"));
     await field("Email").fill(user.email);
     await field("Password").fill(user.password);
     await btn("Sign in").click();
@@ -181,6 +181,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await btn("Month").click();
   await btn("Sign out").click();
+  await page.waitForURL(path+"login");
   await signIn(operator);
   await btn("Visit calendar").click();
   await page.evaluate(()=>{
@@ -196,9 +197,9 @@ try {
  Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{window.cameraStream=c.captureStream(5);ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);return window.cameraStream}});
  },[...qr]);
  await btn("Start camera").click();
- await page.getByText("Hold the pass inside the frame.").waitFor().catch(async err=>{console.log(await page.locator(".cameraReader").innerText());throw err});
+ await page.getByText("Hold the pass inside the frame.").waitFor();
  await page.evaluate(()=>window.emitQR());
- await page.getByText(/Scan paused/).waitFor().catch(async err=>{console.log(await page.locator(".cameraReader").innerText());throw err});
+ await page.getByText(/Scan paused/).waitFor();
  const pass=await field("Pass code").inputValue();
  assert.equal(pass.length,64);
  await shot("camera");
@@ -220,6 +221,7 @@ try {
   await btn("Verify check-in").click();
   await page.getByText("Gate checked in", { exact: true }).waitFor();
   await btn("Sign out").click();
+  await page.waitForURL(path+"admin/login");
   await signIn(login);
   await btn("EV charging").click();
   await page.locator(".identity strong").waitFor();

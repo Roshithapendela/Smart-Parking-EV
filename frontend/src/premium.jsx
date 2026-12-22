@@ -27,7 +27,7 @@ function Preview(){
  <div className="sampleGrid">{bays.map((status,i)=><React.Fragment key={i}>
  {i===4&&<div className="previewRoad">IN <ArrowRight/> <span/> <ArrowRight/> OUT</div>}
  <button className={"sampleBay "+status} aria-label={id(i)+" "+status} aria-pressed={slot===i} onClick={()=>select(i)}>
- {status==="Available"?<span>P</span>:status==="Maintenance"?<span>×</span>:<Vehicle colour={i===0?"silver":i===2?"blue":"red"}/>}
+ {status==="Available"?<span className="parkingSymbol" aria-hidden="true" />:status==="Maintenance"?<span>×</span>:<Vehicle colour={i===0?"silver":i===2?"blue":"red"}/>}
  {status==="Charging"&&<Zap/>}<small>{id(i)}</small></button></React.Fragment>)}</div>}
  </div></section>
 }
@@ -52,7 +52,7 @@ export function Welcome(){
  <Preview/>
  <section className="techStrip"><h3>Under the hood</h3><p>Custom C++ B-Tree and B+ Tree indexes power parking searches. PostgreSQL keeps a record of each visit, and live events update your view as spaces change.</p></section>
  </main>
- <footer><Brand/><div className="spacer"/><a href="#/login">Sign in</a><a href="#/register">Register</a></footer></div>
+ <footer><Brand/><a href="#/admin/login">Administrator Portal</a><div className="spacer"/><a href="#/login">Sign in</a><a href="#/register">Register</a></footer></div>
 }
 
 export function DriverDesk({data,go,user}){

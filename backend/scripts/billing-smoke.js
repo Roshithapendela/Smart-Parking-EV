@@ -71,7 +71,7 @@ try {
       ? page.getByRole("combobox", { name, exact: true })
       : page.getByLabel(name, { exact: true });
   async function signIn(user) {
-    await page.goto(path + "login");
+    await page.goto(path + (user===operator?"admin/login":"login"));
     await field("Email").fill(user.email);
     await field("Password").fill(user.password);
     await btn("Sign in").click();
@@ -133,6 +133,7 @@ try {
   await shot("statement");
   await btn("Close").click();
   await btn("Sign out").click();
+  await page.waitForURL(path+"login");
   await signIn(operator);
   await btn("Revenue").click();
   await btn("Refund").click();

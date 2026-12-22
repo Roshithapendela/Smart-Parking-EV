@@ -1,0 +1,63 @@
+.portal,.portalGate{min-height:100dvh;display:grid;place-items:center;padding:clamp(16px,4vw,72px);background:var(--bg);color:var(--ink)}
+.portalGate{align-content:center;gap:20px;text-align:center}
+.portalFrame{position:relative;width:min(100%,1240px);display:grid;grid-template-columns:1.04fr 1fr;grid-template-rows:auto 1fr;background:var(--surface);border:1px solid var(--border);border-radius:28px;box-shadow:0 24px 75px #061b3312;overflow:clip}
+.portalFrame>header{position:relative;z-index:1;grid-column:2;grid-row:1;display:flex;align-items:center;gap:12px;padding:32px 8%;background:none;border:0}
+.portalFrame header strong{color:var(--muted);font-size:13px;letter-spacing:.025em;padding-left:12px;border-left:1px solid var(--border)}
+.portalFrame header button{margin-left:auto;width:44px;height:44px;padding:0;border-radius:50%}
+.portalArt{grid-column:1;grid-row:1/3;min-height:660px;background:linear-gradient(180deg,#051f20e0 0%,#05272599 28%,transparent 63%),url("../charging.jpg") 65% center/cover;color:white;position:relative}
+.portalArt>div{padding:12% 9%}
+.portalArt span,.portalTag{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.15em;font-weight:750;text-transform:uppercase}
+.portalArt span{color:#bcffe3}
+.portalArt h2{font-size:clamp(38px,4.25vw,65px);line-height:1.04;letter-spacing:-.055em;margin-top:20px;color:white}
+.portalArt em{font-style:normal;color:#72f2bc}
+.ops .portalArt{background:#0b2139 url("../operations.svg?no-inline") center bottom/100% auto no-repeat}
+.portalPane{grid-column:2;display:grid;align-items:center;padding:14px 8% 64px;min-width:0}
+.portalPane form{display:grid;gap:18px;max-width:390px;width:100%;margin:auto;min-width:0}
+.portalPane form>*{min-width:0}
+.portalTag{color:var(--green);letter-spacing:.11em}
+.portalTag svg,.portalPane svg{width:18px;height:18px}
+.portalPane h1{font-size:clamp(28px,2.5vw,38px);margin:0}
+.portalPane h1+p{margin:-9px 0 8px}
+.portalPane label{display:grid;font-size:14px;gap:7px;color:var(--ink);font-weight:600}
+.portalPane input{width:100%;font-weight:400;min-height:49px;min-width:0;border-color:color-mix(in srgb,var(--muted) 48%,var(--surface));font-size:16px;border-radius:11px}
+.portalPane input::placeholder{color:var(--muted);opacity:1}
+.portalPane .lost{justify-self:end;margin-top:-5px}
+.portalPane .primary{min-height:50px;border-radius:11px;background:#047653;color:white;border-color:transparent;gap:10px}
+.portalPane .primary:hover{background:#065841}
+.portalPane .primary:disabled{opacity:.8}
+.portalPane .return,.portalJoin{text-align:center;color:var(--muted)}
+.portalJoin a{margin-left:4px}
+.secretField{position:relative;margin-top:7px}
+.secretField input{padding-right:52px}
+.secretField button{position:absolute;top:3px;right:4px;width:44px;height:43px;padding:0;background:transparent;color:var(--muted);border:none}
+.portalPane [role=alert],.portalPane [role=status]{margin:0;padding:10px 14px;border-radius:10px;color:var(--green);background:color-mix(in srgb,var(--green) 8%,var(--surface))}
+.portalPane [role=alert]{color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--surface))}
+.portalPane #strength{display:flex;align-items:center;gap:12px;margin-top:-10px;font-size:13px}
+.portalPane meter{width:35%;accent-color:#07875b}
+.portal :is(input,button,a):focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.portalPane .spin{animation:portalSpin 1s linear infinite}
+@keyframes portalSpin{to{transform:rotate(360deg)}}
+@media(max-width:930px){
+ .portal{padding:16px}
+ .portalFrame{grid-template-columns:42% 58%}
+ .portalArt{min-height:610px}
+ .portalFrame>header,.portalPane{padding-inline:7%}
+}
+@media(max-width:740px){
+ .portal{padding:0;background:var(--surface);align-items:start}
+ .portalFrame{display:flex;flex-direction:column;max-width:560px;box-shadow:none;border:0;border-radius:0}
+ .portalFrame>header{padding:16px 6%;gap:8px}
+ .portalFrame header strong{font-size:12px;padding-left:8px}
+ .portalFrame .brand{font-size:20px;gap:6px}
+ .portalFrame .brand img{width:30px}
+ .portalArt{min-height:0;height:clamp(138px,42vw,214px);margin:0 6%;border-radius:18px;background-position:center,center 72%;background-image:linear-gradient(90deg,#082322b3,transparent 76%),url("../charging.jpg")}
+ .portalArt span{display:none}
+ .portalArt>div{padding:6%}
+ .portalArt h2{margin:0;font-size:clamp(22px,5.8vw,31px)}
+ .ops .portalArt{background-size:65% auto;background-position:115% 60%}
+ .portalPane{padding:28px 6% 36px}
+ .portalPane form{gap:16px}
+ .portalPane h1+p{margin-bottom:0}
+}
+@media(max-width:360px){.portalFrame header strong{font-size:11px}.portalFrame .brand{font-size:18px}.ops .portalArt h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.portalPane .spin{animation:none}}

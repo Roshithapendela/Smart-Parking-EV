@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Brand, Theme, Landing } from "./ui.jsx";
-import { Eye, EyeOff } from "lucide-react";
+import "./styles/portals.css";
+import { Eye, EyeOff, Zap, ShieldCheck, ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 export const preview =
   import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === "true";
 const simulation = preview ? import("./mocks/mockApi.js") : null;
@@ -63,173 +64,173 @@ export async function api(route, body, method = body ? "POST" : "GET") {
   }
   return json;
 }
-const home = (user) => (user.role === "ADMIN" ? "/admin" : "/customer");
-import { Recovery } from "./members.jsx";
+const home = user => user.role === "ADMIN" ? "/admin" : "/customer";
+const signIn = admin => admin ? "/admin/login" : "/login";
+
 export function Access({ children }) {
-  const [user, setUser] = useState(null),
-    [loading, setLoading] = useState(true),
-    [error, setError] = useState("");
-  const [visible, show] = useState(false);
-  const [path, setPath] = useState(location.hash.slice(1) || "/");
-  useEffect(() => {
-    function navigate() {
-      setPath(location.hash.slice(1) || "/");
-      setError("");
-    }
-    function denied(event) {
-      if (event.detail === 401) setUser(null);
-      location.hash = event.detail === 401 ? "/unauthorized" : "/forbidden";
-    }
-    window.addEventListener("hashchange", navigate);
-    window.addEventListener("access-error", denied);
-    api("auth/me")
-      .then((r) => setUser(r.user))
-      .catch((e) => {
-        if (e.status !== 401) setError(e.message);
-      })
-      .finally(() => setLoading(false));
-    return () => {
-      window.removeEventListener("hashchange", navigate);
-      window.removeEventListener("access-error", denied);
+  const [user,setUser]=useState(null);
+  const [checking,check]=useState(true);
+  const [error,fail]=useState("");
+  const [notice,say]=useState("");
+  const [path,setPath]=useState(location.hash.slice(1)||"/");
+  const [expiredAdmin,remember]=useState(false);
+  const admin=path==="/admin"||path.startsWith("/admin/");
+  const reset=/^\/(?:admin\/)?reset\//.test(path);
+  const forgot=path==="/forgot"||path==="/admin/forgot";
+  const register=path==="/register";
+  const dashboard=path==="/admin"||path==="/customer"||path==="/billing";
+  function replace(next){
+    history.replaceState(null,"","#"+next);
+    setPath(next);
+  }
+  useEffect(()=>{
+    const navigate=()=>{
+      setPath(location.hash.slice(1)||"/");
+      fail("");say("");
     };
-  }, []);
-  useEffect(() => {
-    if (path === "/how") document.getElementById("how")?.scrollIntoView();
-    else window.scrollTo(0, 0);
-    show(false);
-  }, [path, loading]);
-  async function submit(event) {
-    event.preventDefault();
-    const data = Object.fromEntries(new FormData(event.currentTarget));
-    setLoading(true);
-    setError("");
-    try {
-      if (path === "/register") await api("auth/register", data);
-      const { user: account } = await api("auth/login", {
-        email: data.email,
-        password: data.password,
-      });
-      setUser(account);
-      location.hash = home(account);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
+    window.addEventListener("hashchange",navigate);
+    let current=true;
+    api("auth/me").then(r=>{if(current)setUser(r.user)})
+      .catch(e=>{if(current&&e.status!==401)fail("Cannot check your session. Please try again.")})
+      .finally(()=>{if(current)check(false)});
+    return ()=>{current=false;window.removeEventListener("hashchange",navigate)};
+  },[]);
+  useEffect(()=>{
+    if(!user)return;
+    function denied(event){
+      if(event.detail===401){
+        remember(user.role==="ADMIN");
+        setUser(null);
+        replace("/unauthorized");
+      }else replace("/forbidden");
     }
+    window.addEventListener("access-error",denied);
+    return ()=>window.removeEventListener("access-error",denied);
+  },[user]);
+  useEffect(()=>{
+    if(checking)return;
+    if(user&&!reset&&!dashboard&&path!=="/forbidden"&&!preview)replace(home(user));
+    if(path==="/how")document.getElementById("how")?.scrollIntoView();
+    else window.scrollTo(0,0);
+  },[path,checking,user,reset,dashboard]);
+
+  async function logout(){
+    try{await api("auth/logout",{})}
+    catch(e){if(e.status!==401){fail("Could not sign out. Please try again.");return}}
+    fail("");say("");setUser(null);replace(signIn(user.role==="ADMIN"));
   }
-  async function logout() {
-    try {
-      await api("auth/logout", {});
-    } catch (e) {
-      if (e.status !== 401) {
-        setError(e.message);
-        return;
+  if(checking)return <main className="portalGate" role="status">Checking session…</main>;
+  const blocked=path==="/forbidden"||(user&&["/admin","/customer"].includes(path)&&path!==home(user));
+  if(blocked||(!user&&(dashboard||path==="/unauthorized"))){
+    return <main className="portalGate"><Brand/><ShieldCheck size={36}/>
+      <h1>{blocked?"Access forbidden":"Sign-in required"}</h1>
+      <p>{blocked?"Your account cannot open this dashboard.":"Your session is missing or has expired."}</p>
+      <a className="primary" href={"#"+(user?home(user):signIn(admin||expiredAdmin))}>{user?"Return to dashboard":"Sign in"}</a>
+    </main>;
+  }
+  if(!user&&["/","/how"].includes(path))return <Landing/>;
+  if(!user||reset)return <Portal key={path} {...{admin,forgot,register,reset,path,notice,error}}
+    signedIn={account=>{fail("");say("");setUser(account);replace(home(account))}}
+    updated={async()=>{
+      // Reset revokes sessions for the target. Do not leave another account open.
+      if(user)await api("auth/logout",{}).catch(e=>{if(e.status!==401)throw e});
+      setUser(null);fail("");say("Password updated. Sign in again.");replace(signIn(admin));
+    }}/>;
+  return <Auth.Provider value={{user,logout,setUser}}>
+    {error&&<p role="alert">{error}</p>}{children}
+  </Auth.Provider>;
+}
+
+function Portal({admin,forgot,register,reset,path,notice,error,signedIn,updated}){
+  const [visible,reveal]=useState(false);
+  const [busy,wait]=useState(false);
+  const [message,report]=useState(error);
+  const [info,say]=useState(notice);
+  const [password,setPassword]=useState("");
+  const prefix=admin?"auth/admin/":"auth/";
+  const creating=register||reset;
+  const login=!creating&&!forgot;
+  const title=register?"Create customer account":forgot?"Recover your account":reset?"Choose a new password":admin?"Administrator sign in":"Welcome back";
+  const button=register?"Register":reset?"Reset password":forgot?"Send reset link":"Sign in";
+  const bytes=new TextEncoder().encode(password).length;
+  const score=password.length<15?1:new Set(password).size<7?2:password.length<20?3:4;
+  const current=useRef(true);
+  useEffect(()=>{
+    current.current=true;
+    document.title=title+" | ParkVolt"+(admin?" Operations":"");
+    return ()=>{current.current=false;document.title="ParkVolt"};
+  },[title,admin]);
+  async function submit(e){
+    e.preventDefault();
+    if(busy)return;
+    const {email,name,confirmation}=Object.fromEntries(new FormData(e.currentTarget));
+    report("");say("");
+    if(register&&!name.trim())return report("Enter your name.");
+    if(creating&&password.length<15)return report("Use at least 15 characters.");
+    if(!forgot&&bytes>256)return report("Password exceeds 256 bytes. Try a shorter passphrase.");
+    if(creating&&confirmation!==password)return report("Passwords do not match.");
+    wait(true);
+    try{
+      if(forgot){
+        await api(prefix+"forgot",{email});
+        say("If an eligible account matches, check your email for a link valid for 20 minutes.");
+      }else if(reset){
+        await api(prefix+"reset",{token:path.split("/").at(-1),password});
+        if(current.current)await updated();
+      }else{
+        if(register)await api("auth/register",{name:name.trim(),email,password});
+        if(!current.current)return;
+        const {user}=await api(prefix+"login",{email,password});
+        if(current.current)signedIn(user);
+        else location.reload();
       }
-    }
-    setUser(null);
-    location.hash = "/login";
+    }catch(e){
+      report(e.status===401?"Invalid email or password.":e.status===409&&register?"This email is already registered. Sign in or recover your password.":e.status?e.message:"Could not reach ParkVolt. Please try again.");
+    }finally{wait(false)}
   }
-  if (loading)
-    return (
-      <main>
-        <p role="status">Loading account…</p>
-      </main>
-    );
-  const message = error && <p role="alert">{error}</p>;
-  if (
-    path === "/forbidden" ||
-    (user && ["/admin", "/customer"].includes(path) && path !== home(user))
-  )
-    return (
-      <main>
-        <h1>Access forbidden</h1>
-        <a href={"#" + (user ? home(user) : "/login")}>Return to dashboard</a>
-      </main>
-    );
-  if (
-    !user &&
-    (path === "/unauthorized" || ["/admin", "/customer"].includes(path))
-  )
-    return (
-      <main>
-        <h1>Sign-in required</h1>
-        <p>Your session is missing or has expired.</p>
-        <a href="#/login">Sign in</a>
-      </main>
-    );
-  if (!user && ["/", "/how"].includes(path)) return <Landing />;
-  if(path==="/forgot"||path.startsWith("/reset/"))return <main className="auth"><header><Brand/><Theme/></header>
-  <Recovery key={path} token={path.split("/")[2]} done={()=>{
-    setUser(null);history.replaceState(null,"","#/login");setPath("/login");setError("Password updated. Sign in again.");
-  }}/></main>;
-  if (!user) {
-    const register = path === "/register";
-    return (
-      <main className="auth">
-        <header>
-          <Brand />
-          <Theme />
-        </header>
-        {message}
-        <form key={path} onSubmit={submit}>
-          <h2>{register ? "Create customer account" : "Sign in"}</h2>
-          <div className="fields">
-            {register && (
-              <label>
-                Name
-                <input
-                  name="name"
-                  autoComplete="name"
-                  required
-                  maxLength={100}
-                />
-              </label>
-            )}
-            <label>
-              Email
-              <input
-                name="email"
-                type="email"
-                autoComplete="username"
-                required
-                maxLength={254}
-              />
-            </label>
-            <label>
-              Password
-              <input
-                name="password"
-                type={visible ? "text" : "password"}
-                autoComplete={register ? "new-password" : "current-password"}
-                required
-                minLength={register ? 15 : 1}
-                maxLength={256}
-              />
-            </label>
-            <button
-              type="button"
-              aria-label={visible ? "Hide password" : "Show password"}
-              onClick={() => show(!visible)}
-            >
-              {visible ? <EyeOff /> : <Eye />}
-            </button>
-          </div>
-          {register && <p>Use at least 15 characters.</p>}
-          <button className="primary">
-            {register ? "Register" : "Sign in"}
-          </button>
+  return <main className={"portal"+(admin?" ops":"")}>
+    <div className="portalFrame">
+      <header><Brand/>{admin&&<strong>Operations</strong>}<Theme/></header>
+      <section className="portalArt" aria-label={admin?"Parking facility illustration":"Electric vehicle"}>
+        <div><span>{admin?"PARKVOLT OPERATIONS":"PARKVOLT FOR DRIVERS"}</span>
+          <h2>{admin?<>Facility<br/>management.</>:<>Your parking.<br/>Your <em>charge.</em></>}</h2></div>
+      </section>
+      <div className="portalPane">
+        <form onSubmit={submit} aria-busy={busy}>
+          <div className="portalTag">{admin?<ShieldCheck/>:<Zap/>}{admin?"Restricted access":"Customer portal"}</div>
+          <h1>{title}</h1>
+          <p>{forgot?"Enter your email to request a secure reset link.":reset?"Changing your password ends your active sessions.":register?"Save your car and reserve your first space.":admin?"Use your administrator credentials to continue.":"Sign in to manage parking, charging and visits."}</p>
+          {register&&<label>Name<input name="name" autoComplete="name" required maxLength={100} placeholder="Your full name"/></label>}
+          {!reset&&<label>Email<input name="email" type="email" autoComplete="username" required maxLength={254} placeholder={admin?"Work email address":"Your email address"}/></label>}
+          {!forgot&&<div>
+            <label htmlFor="portalPassword">{reset?"New password":"Password"}</label>
+            <div className="secretField">
+              <input id="portalPassword" name="password" type={visible?"text":"password"} value={password}
+                onChange={e=>setPassword(e.target.value)} required autoComplete={creating?"new-password":"current-password"}
+                minLength={creating?15:1} maxLength={256} placeholder={creating?"At least 15 characters":"Enter your password"}
+                aria-describedby={creating?"strength":undefined}/>
+              <button type="button" aria-label={visible?"Hide password":"Show password"} onClick={()=>reveal(!visible)}>
+                {visible?<EyeOff/>:<Eye/>}
+              </button>
+            </div>
+          </div>}
+          {creating&&<>
+            <small id="strength" aria-live="polite">
+              {password&&<meter min="0" max="4" value={score} aria-label="Password strength"/>}
+              {bytes>256?"Too long":!password?"Use at least 15 characters.":['','Too short','Add more variety','Good length','Long passphrase'][score]}
+            </small>
+            <label>Confirm password<input name="confirmation" type="password" autoComplete="new-password" required maxLength={256} placeholder="Repeat your password"/></label>
+          </>}
+          {login&&!preview&&<a className="lost" href={admin?"#/admin/forgot":"#/forgot"}>Forgot password?</a>}
+          {message&&<p role="alert">{message}</p>}
+          {info&&<p role="status">{info}</p>}
+          <button className="primary" disabled={busy}>{busy?<><LoaderCircle className="spin"/>Please wait…</>:<>{button}<ArrowRight/></>}</button>
+          {login&&!admin&&<p className="portalJoin">New to ParkVolt? <a href="#/register">Create account</a></p>}
+          {!login&&<a href={"#"+signIn(admin)}>{register?"Sign in":"Back to sign in"}</a>}
+          {reset&&message&&<a href={admin?"#/admin/forgot":"#/forgot"}>Request another link</a>}
+          {admin&&<a className="return" href="#/"><ArrowLeft/>Back to ParkVolt</a>}
         </form>
-        {!register && !preview && <a href="#/forgot">Forgot password?</a>}
-        <a href={register ? "#/login" : "#/register"}>
-          {register ? "Sign in" : "Create account"}
-        </a>
-      </main>
-    );
-  }
-  return (
-    <Auth.Provider value={{ user, logout, setUser }}>
-      {message}
-      {children}
-    </Auth.Provider>
-  );
+      </div>
+    </div>
+  </main>;
 }

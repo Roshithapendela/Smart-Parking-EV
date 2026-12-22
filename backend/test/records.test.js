@@ -40,7 +40,7 @@ test("record APIs, filters, dependencies and replay across application processes
     return data;
   }
   await start();
-  const login=await fetch(base+"auth/login",{method:"POST",headers,body:JSON.stringify({email:"operator@example.test",password})});
+  const login=await fetch(base+"auth/admin/login",{method:"POST",headers,body:JSON.stringify({email:"operator@example.test",password})});
   assert.equal(login.status,200,await login.text());
   headers.cookie=login.headers.get("set-cookie").split(";")[0];
   const slot={id:"A",floor:0,rate:100,ev:true};

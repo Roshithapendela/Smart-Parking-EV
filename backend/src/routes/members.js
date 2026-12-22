@@ -49,16 +49,18 @@ function first(rows) {
   return rows[0];
 }
 
-members.post("/auth/forgot", async (req, res) => {
-  await limitAttempt("forgot:" + req.ip, 30);
-  await forgot(req.body?.email, req.app.locals.sendReset ?? mailer());
-  res.json({ ok: true });
-});
-members.post("/auth/reset", async (req, res) => {
-  await limitAttempt("reset:" + req.ip, 30);
-  await reset(req.body);
-  res.json({ ok: true });
-});
+for (const [prefix, role] of [["/auth","CUSTOMER"],["/auth/admin","ADMIN"]]) {
+  members.post(prefix + "/forgot", async (req, res) => {
+    await limitAttempt("forgot:" + req.ip, 30);
+    await forgot(req.body?.email, req.app.locals.sendReset ?? mailer(), role);
+    res.json({ ok: true });
+  });
+  members.post(prefix + "/reset", async (req, res) => {
+    await limitAttempt("reset:" + req.ip, 30);
+    await reset(req.body, role);
+    res.json({ ok: true });
+  });
+}
 members.post("/account/password", ...customer, async (req, res) => {
   await changePassword(req.user, req.body);
   res.json({ ok: true });

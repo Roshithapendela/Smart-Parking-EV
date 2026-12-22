@@ -29,7 +29,7 @@ test("visit calendar, conflicts, pass ownership, replay, restart and car locatio
     const email = name + "@example.test",
       password = randomUUID();
     await createAccount({ name, email, password }, role);
-    const { token } = await login(email, password, "");
+    const { token } = await login(email, password, "", role);
     return async (path, body, status = 200, method = body ? "POST" : "GET") => {
       const r = await fetch(
         "http://127.0.0.1:" + server.address().port + "/api/" + path,

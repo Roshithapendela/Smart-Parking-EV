@@ -170,14 +170,6 @@ footer {
 dialog h2 {
   margin-right: auto;
 }
-.landing header,
-.landing footer {
-  gap: 24px;
-}
-.landing header > a:not(.primary) {
-  color: var(--ink);
-}
-.hero,
 .welcome {
   background:
     linear-gradient(90deg, #051514f5, #071611c4 36%, #0614150a 82%),
@@ -187,27 +179,6 @@ dialog h2 {
   display: grid;
   justify-items: start;
   gap: 28px;
-}
-.hero h1 {
-  font-size: clamp(32px, 5.1vw, 88px);
-  letter-spacing: -0.065em;
-  line-height: 1.06;
-}
-.hero em {
-  color: #56e9b5;
-  font-style: normal;
-}
-.hero p {
-  max-width: 450px;
-  color: #edf7f6;
-  font-size: clamp(16px, 1.4vw, 21px);
-}
-.hero a {
-  color: white;
-  padding: 14px 22px;
-}
-.hero .primary {
-  color: #062c24;
 }
 .steps {
   padding: 60px 7% 80px;
@@ -237,35 +208,10 @@ main {
   gap: 24px;
   grid-template-columns: minmax(0, 1fr);
 }
-.auth {
-  max-width: 510px;
-  margin: 6vh auto;
-}
-.auth header {
-  padding: 0;
-  background: none;
-  border: none;
-}
-.auth form {
-  padding: 32px;
-  display: grid;
-  gap: 24px;
-}
-.auth .fields,
 dialog .fields {
   display: grid;
   grid-template-columns: 1fr;
   position: relative;
-}
-.auth .fields button {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  min-height: 38px;
-  border: none;
-}
-.auth input[type="password"] {
-  padding-right: 54px;
 }
 .app {
   display: grid;
@@ -673,30 +619,13 @@ dt {
   .desktop {
     display: none;
   }
-  .hero {
-    background-position: 60% center;
-  }
-  .hero p {
-    max-width: 340px;
-  }
 }
 @media (max-width: 600px) {
-  .landing header,
-  .landing footer,
   .workspace > header {
     gap: 8px;
   }
   .brand {
     font-size: 20px;
-  }
-  .hero {
-    padding: 62px 20px 180px;
-    background:
-      linear-gradient(#031613f5, #071e1bc9 48%, transparent 80%),
-      url("../charging.jpg") 68% bottom/cover;
-  }
-  .hero a {
-    padding: 12px;
   }
   .steps .metrics {
     grid-template-columns: 1fr;
@@ -754,10 +683,6 @@ h3 small {
     background:
       linear-gradient(#041c1ade, #06161766),
       url("../charging.jpg") center/cover;
-  }
-  .hero .row a:not(.primary) {
-    background: #061a19bf;
-    border-radius: 8px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

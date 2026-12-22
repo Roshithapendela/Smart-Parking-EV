@@ -68,6 +68,8 @@ try {
   await page.getByRole("link", { name: "Sign in" }).first().click();
   await capture("login",390);
   await capture("login",1440);
+  await page.getByRole("link",{name:"ParkVolt",exact:true}).click();
+  await page.getByRole("link",{name:"Administrator Portal"}).click();
   const password = randomBytes(24).toString("hex");
   await createAccount(
     { name: "Operator", email: "operator@example.test", password },
@@ -203,12 +205,15 @@ try {
   await capture("layout", 1440);
   await button("Switch theme").click();
   await button("Sign out").click();
+  await page.getByRole("link",{name:"Back to ParkVolt"}).click();
+  await page.getByRole("link",{name:"Sign in"}).first().click();
   await page.getByText("Create account", { exact: true }).click();
   await page.getByLabel("Name", { exact: true }).fill("Customer");
   await page.getByLabel("Email").fill("driver@example.test");
   await page
     .getByLabel("Password", { exact: true })
-    .fill(randomBytes(24).toString("hex"));
+    .fill(password);
+  await page.getByLabel("Confirm password").fill(password);
   await button("Register").click();
   await page.getByRole("heading", { name: "Customer dashboard" }).waitFor();
   assert.equal(await button("Add slot").count(), 0);

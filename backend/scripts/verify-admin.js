@@ -32,11 +32,11 @@ try {
   phase = "anonymous access";
   check((await get("state")).status() === 401);
   phase = "sign-in";
-  await page.goto(origin + "/#/login");
+  await page.goto(origin + "/#/admin/login");
   check(new URL(page.url()).origin === origin);
   await page.getByLabel("Email").fill(email.trim());
   await page.getByLabel("Password", { exact: true }).fill(password);
-  const login = page.waitForResponse(r => r.url() === origin + "/api/auth/login");
+  const login = page.waitForResponse(r => r.url() === origin + "/api/auth/admin/login");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   check((await login).ok());
   const cookie = (await context.cookies(origin)).find(c => c.name.endsWith("parking_session"));
