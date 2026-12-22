@@ -87,6 +87,16 @@ For Vite development instead, set APP_ORIGIN to http://localhost:5173 before sta
 
 Open [ParkVolt locally](http://localhost:3000). The dry run prints an example distribution without writing it. See [safe seed instructions](docs/PARKVOLT_DOCUMENTATION.md#12-seed-data) before importing anything.
 
+## Account security
+
+Drivers confirm their address with a single-use Brevo link. Add real recipients to the private allowlist before registration. Existing accounts retain their records and require verification. Staff can enroll an authenticator and save single-use recovery codes. Open **Profile → Security and sessions** or [the security page](http://localhost:3000/#/security) after sign-in.
+
+Keep PARKVOLT_MFA_KEY private and stable. Read the [security and recovery guide](docs/PARKVOLT_DOCUMENTATION.md#14-security-and-reliability) before enabling MFA or applying migration 009. Remote migration requires approval and a verified backup.
+
+![Customer security](frontend/screenshots/security/CUSTOMER-1440-light.png)
+
+![Operations security](frontend/screenshots/security/ADMIN-1440-dark.png)
+
 ## Verification
 
 ```powershell
@@ -95,11 +105,12 @@ cmake --build dsa-engine/build/debug
 ctest --test-dir dsa-engine/build/debug --output-on-failure
 npm.cmd --prefix backend test
 npm.cmd --prefix backend run verify:local-pg
+node backend/scripts/security-smoke.js
 npm.cmd --prefix backend run test:responsive
 npm.cmd --prefix backend run test:portals
 ```
 
-The [testing chapter](docs/PARKVOLT_DOCUMENTATION.md#17-testing-and-manual-checklist) includes all browser commands and 50 manual checks. Latest local results include 7 native suites, 25 backend tests and 9 browser suites. Local PostgreSQL verification needs PostgreSQL binaries. Browser tests use Edge by default.
+The [testing chapter](docs/PARKVOLT_DOCUMENTATION.md#17-testing-and-manual-checklist) includes all browser commands and 56 manual checks. Latest local results include 7 native suites, 26 backend tests and 10 browser suites. Local PostgreSQL verification needs PostgreSQL binaries. Browser tests use Edge by default.
 
 ## Measured performance
 

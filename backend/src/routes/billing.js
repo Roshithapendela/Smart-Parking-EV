@@ -1,3 +1,4 @@
+import {recent} from "./security.js";
 import { Router } from "express";
 import { authenticated, administrator } from "./auth.js";
 import { accountTransaction as tx, ServiceError } from "../services/engine.js";
@@ -141,7 +142,8 @@ billing.get("/", async (req, res) => {
     enabled: enabled(),
   });
 });
-billing.put("/policy", administrator, async (req, res) => {
+billing.put("/policy", administrator, recent, async (req, res) => {
+  req.auditId=req.params.id;
   const keys = [
     "ev_hourly",
     "tax_bps",
@@ -223,7 +225,8 @@ billing.get("/:id/invoice.pdf", async (req, res) => {
 billing.post("/:id/checkout", customer, async (req, res) =>
   res.json(await checkout(provider(req), req.user, req.params.id)),
 );
-billing.post("/:id/refund", administrator, async (req, res) => {
+billing.post("/:id/refund", administrator, recent, async (req, res) => {
+  req.auditId=req.params.id;
   await refund(provider(req), req.user, req.params.id);
   res.json({ ok: true });
 });

@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -19,6 +20,7 @@ try {
     password: randomUUID(),
   };
   const driver = await createAccount(login);
+  await verifiedFixture();
   const now = Math.floor(Date.now() / 1000);
   for (let i = 1; i <= 12; i++)
     await engine("slot", [

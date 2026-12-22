@@ -1,3 +1,3 @@
 digraph G { graph [bgcolor="white" rankdir=LR pad=.22 nodesep=.26 ranksep=.50]; node [fontname="Arial" fontsize=12 shape=box style="rounded,filled" fillcolor="#e6faf4" color="#087661" fontcolor="#13293c" margin=".17,.12"];edge [fontname="Arial" fontsize=10 color="#22688b" arrowsize=.65];
-User -> {Session Vehicle Bill Pass}; Bill -> Attempt; Slot -> {Reservation Charger}; User -> Reservation [style=dashed]; Charger -> Charge [style=dashed]; Queue -> Charge [style=dashed]; Reservation -> Pass [style=dashed];
+User -> {Session Vehicle Bill Pass Challenge Recovery Activity Audit}; Bill -> Attempt; Slot -> {Reservation Charger}; User -> Reservation [style=dashed]; Charger -> Charge [style=dashed]; Queue -> Charge [style=dashed]; Reservation -> Pass [style=dashed];
 }

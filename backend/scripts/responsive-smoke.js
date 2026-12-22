@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import { chromium } from "playwright-core";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -20,6 +21,7 @@ const common=["Parking layout","Visit calendar","EV charging"];
 const widths=[320,360,375,390,414,430,768,820,1024,1280,1366,1440,1920,2560];
 try {
   await seedDemo(demo,password);
+  await verifiedFixture();
   await createAccount({name:"Tester",email:"tester@example.test",password},"ADMIN");
   for(const [email,views] of [
     [demo.users[0].email,["Home","Find parking","My reservations",...common,"My waiting requests","Billing","My Garage","My profile"]],

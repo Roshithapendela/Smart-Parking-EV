@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -55,6 +56,7 @@ test("profile, garage snapshots, permissions and credential rotation", async (t)
     admin = person("operator");
   const { id } = await createAccount(a);
   await createAccount(b);
+  await verifiedFixture();
   await createAccount(admin, "ADMIN");
   const login = (u) => call("", u===admin?"auth/admin/login":"auth/login", u);
   const ca = await login(a),

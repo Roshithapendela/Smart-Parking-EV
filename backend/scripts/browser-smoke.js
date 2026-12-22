@@ -214,7 +214,13 @@ try {
     .getByLabel("Password", { exact: true })
     .fill(password);
   await page.getByLabel("Confirm password").fill(password);
+  let verification
+  app.locals.sendVerification=(_,v)=>{verification=v}
   await button("Register").click();
+  await page.getByText("Check your inbox").waitFor()
+  await page.evaluate(value=>{location.hash="/verify/"+value},verification)
+  await button("Verify email").click()
+  await button("Continue").click()
   await page.getByRole("heading", { name: "Customer dashboard" }).waitFor();
   assert.equal(await button("Add slot").count(), 0);
   await page.getByText("Where are you headed?").waitFor();

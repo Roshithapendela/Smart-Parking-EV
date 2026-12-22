@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -43,6 +44,7 @@ test("check-in ownership, immutable occupancy, simulation, concurrent ticks, not
       password: randomUUID(),
     };
     const user = await createAccount(info);
+  await verifiedFixture();
     await assert.rejects(createAccount(info, "ADMIN"), { status: 409 });
     const res = await call("auth/login", "", info);
     return { ...user, cookie: res.headers.get("set-cookie").split(";")[0] };

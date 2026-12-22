@@ -1,0 +1,10 @@
+digraph G { graph [bgcolor="white" rankdir=TB pad=.3]; node [fontname="Arial" shape=box style="rounded,filled" fillcolor="#e6faf4" color="#087661" fontcolor="#13293c" margin=".18,.12"];edge [fontname="Arial" fontsize=10 color="#22688b"];
+"Customer password" -> "Limited session" [label="unverified"];
+"Limited session" -> "Confirm single-use email link" -> "Customer dashboard";
+"Customer password" -> "Customer dashboard" [label="verified"];
+"Administrator password" -> "Three-minute challenge" [label="enrolled"];
+"Three-minute challenge" -> "Fresh TOTP or unused recovery code" -> "Operations session";
+"Administrator password" -> "Operations session" [label="first enrollment"];
+"Operations session" -> "Confirm setup code" -> "Save recovery codes offline";
+"Operations session" -> "Security and sessions"; "Customer dashboard" -> "Security and sessions";
+}

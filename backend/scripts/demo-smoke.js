@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -135,6 +136,7 @@ async function mock() {
 async function seeded() {
   const data = generateDemoData();
   assert.ok(await seedDemo(data, password));
+  await verifiedFixture();
   assert.equal(await seedDemo(data, password), false);
   await verifyRecovery(data);
   const email = "operator@example.com";

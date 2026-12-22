@@ -24,6 +24,9 @@ app.post("/api/stripe/webhook",express.raw({type:"application/json",limit:"512kb
 app.use(express.json({ limit: "1mb" }));
 app.use("/api", healthRouter);
 app.use("/api",sameOrigin);
+import {security,audit} from "./routes/security.js";
+app.use("/api",audit)
+app.use("/api/security",security)
 app.use("/api/auth",auth);
 app.use("/api/billing",billing);
 import {members} from "./routes/members.js";

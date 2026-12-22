@@ -1,3 +1,4 @@
+import {activity,alertUser,issue,query,random,revoked} from "./security.js";
 import {randomBytes,randomUUID,createHash,scrypt,timingSafeEqual} from "node:crypto";
 import {promisify} from "node:util";
 import {failure} from "../observability.js";
@@ -57,33 +58,44 @@ export async function limitAttempt(key,max){
   });
   if(attempts>max)throw new ServiceError(429,"Too many attempts. Try again later.");
 }
-export async function login(email,password,oldToken,role="CUSTOMER"){
+export async function login(email,password,oldToken,role="CUSTOMER",remember=false,agent="Unknown"){
   email=emailValue(email);
   if(typeof password!=="string"||!password.length||Buffer.byteLength(password)>256)throw new ServiceError(400,"Invalid password");
   await limitAttempt("account:"+email,10);
-  const row=await accountTransaction(async db=>(await db.query("SELECT "+publicFields+",password_hash FROM parking_users WHERE email=$1",[email])).rows[0]);
+  const row=await accountTransaction(async db=>(await db.query("SELECT "+publicFields+",verified_at,password_hash FROM parking_users WHERE email=$1",[email])).rows[0]);
   const [,salt,expected]=row?.password_hash.split("$")??[];
   const actual=await hash(password,salt??dummySalt);
-  if(!row||!timingSafeEqual(actual,Buffer.from(expected,"hex"))||row.status!=="ACTIVE"||row.role!==role)throw new ServiceError(401,"Invalid email or password");
-  const token=randomBytes(32).toString("hex");
-  await accountTransaction(async db=>{
-    const active=await db.query("SELECT id FROM parking_users WHERE id=$1 AND password_hash=$2 AND status='ACTIVE' AND role=$3 FOR UPDATE",[row.id,row.password_hash,role]);
-    if(!active.rows.length)throw new ServiceError(401,"Invalid email or password");
-    await db.query("DELETE FROM parking_sessions WHERE digest=$1 OR expires_at<=now()",[digest(oldToken)]);
-    await db.query("INSERT INTO parking_sessions VALUES($1,$2,now()+interval '8 hours')",[digest(token),row.id]);
-    await db.query("DELETE FROM parking_auth_limits WHERE key=$1",[digest("account:"+email)]);
-  });
-  delete row.password_hash;
-  return {user:row,token};
+  if(!row||!timingSafeEqual(actual,Buffer.from(expected,"hex"))||row.status!=="ACTIVE"||row.role!==role ){
+    if(row){
+      const [count]=await accountTransaction(async db=>{
+        await activity(db,row.id,'Login failed',agent)
+        return query(db,"SELECT count(*)::int n FROM parking_activity WHERE user_id=$1 AND event='Login failed' AND at>now()-interval '15 minutes'",row.id)
+      })
+      if(count.n===5)await alertUser(row,'Repeated failed login attempts')
+    }
+    throw new ServiceError(401,"Invalid email or password")
+  }
+  const result=await accountTransaction(async db=>{
+    const [active]=await query(db,"SELECT * FROM parking_users WHERE id=$1 AND password_hash=$2 AND status='ACTIVE' AND role=$3 FOR UPDATE",row.id,row.password_hash,role)
+    if(!active)throw new ServiceError(401,"Invalid email or password")
+    if(active.mfa_secret){
+      const challenge=random()
+      await query(db,"INSERT INTO parking_challenges(user_id,kind,digest,expires,remember) VALUES($1,'login',$2,now()+interval '3 minutes',$3) ON CONFLICT(user_id,kind) DO UPDATE SET digest=excluded.digest,expires=excluded.expires,remember=excluded.remember,created=now()",row.id,digest(challenge),remember)
+      return {challenge}
+    }
+    return issue(db,active,oldToken,remember,agent)
+  })
+  return result
 }
 export async function sessionUser(token){
   if(!token)return;
   await migrate();
-  const read=async db=>(await db.query("SELECT u.id,u.email,u.name,u.role,u.status FROM public.parking_sessions s JOIN public.parking_users u ON u.id=s.user_id WHERE digest=$1 AND expires_at>now() AND status='ACTIVE'",[digest(token)])).rows[0];
+  const read=async db=>(await db.query("WITH touch AS (UPDATE public.parking_sessions SET seen=now() WHERE digest=$1 AND seen<now()-interval '2 minutes' AND expires_at>now()) SELECT u.id,u.email,u.name,u.role,u.status,u.verified_at FROM public.parking_sessions s JOIN public.parking_users u ON u.id=s.user_id WHERE digest=$1 AND expires_at>now() AND status='ACTIVE'",[digest(token)])).rows[0];
   // A single statement gets its own snapshot, without queuing behind unrelated engine work.
   if(!process.env.DATABASE_URL)return accountTransaction(read);
   try{return await read(getDatabasePool())}catch(error){failure("database");throw error}
 }
-export function revoke(token){
-  return accountTransaction(db=>db.query("DELETE FROM parking_sessions WHERE digest=$1",[digest(token)]));
+export async function revoke(token){
+  const {rows}=await accountTransaction(db=>db.query("DELETE FROM parking_sessions WHERE digest=$1 RETURNING user_id",[digest(token)]))
+  if(rows.length)revoked.emit("check",rows[0].user_id)
 }

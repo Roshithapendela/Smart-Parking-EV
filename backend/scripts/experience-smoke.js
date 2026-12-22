@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import { randomBytes } from "node:crypto";
 import { createAccount } from "../src/services/accounts.js";
 import assert from "node:assert/strict";
@@ -13,6 +14,7 @@ try {
   const password = randomBytes(24).toString("hex");
   const email = "demo@example.test";
   await createAccount({ name: "Taylor", email, password }, "CUSTOMER");
+  await verifiedFixture();
   const now = Math.floor(Date.now() / 1000);
   for (const id of [
     "A01",

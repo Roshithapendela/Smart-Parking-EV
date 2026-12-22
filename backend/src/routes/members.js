@@ -1,3 +1,4 @@
+import {revoked} from "../services/security.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { accountTransaction, ServiceError } from "../services/engine.js";
@@ -220,6 +221,7 @@ members.patch("/users/:id", authenticated, administrator, async (req, res) => {
     );
     if (status === "DISABLED") await invalidate(db, id);
   });
+  if(status==="DISABLED")revoked.emit("check",id);
   res.json({ ok: true });
 });
 

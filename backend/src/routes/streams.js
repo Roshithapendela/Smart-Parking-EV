@@ -1,3 +1,4 @@
+import {revoked} from "../services/security.js";
 import { Router } from "express";
 import { authenticated, token } from "./auth.js";
 import { accountTransaction } from "../services/engine.js";
@@ -23,11 +24,15 @@ streams.get("/events", authenticated, (req, res) => {
   const send = () => {
     if (!res.write("event: change\ndata: sync\n\n")) res.end();
   };
-  let beats = 0,
-    checking = false;
+  const check=async id=>{
+    if(id!==req.user.id)return
+    try{if(!await sessionUser(token(req)))res.end("event: expired\ndata: logout\n\n")}catch{res.end()}
+  }
+  revoked.on("check",check)
+  let checking=false;
   const timer = setInterval(async () => {
     if (!res.write(": heartbeat\n\n")) return res.end();
-    if (++beats % 3 || checking) return;
+    if (checking) return;
     checking = true;
     try {
       const user = await sessionUser(token(req));
@@ -43,7 +48,7 @@ streams.get("/events", authenticated, (req, res) => {
   res.once("close", () => {
     clients.delete(res);
     updates.off("changed", send);
-    clearInterval(timer);
+    revoked.off("check",check);clearInterval(timer);
   });
 });
 streams.get("/notifications", authenticated, async (req, res) => {

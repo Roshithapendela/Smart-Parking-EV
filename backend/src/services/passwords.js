@@ -1,3 +1,4 @@
+import {activity,alertUser,revoked} from "./security.js";
 import {failure} from "../observability.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { sendBrevo, settings } from "./brevo.js";
@@ -12,6 +13,7 @@ import {
 import { accountTransaction, ServiceError } from "./engine.js";
 
 export async function invalidate(db, id) {
+  await db.query("DELETE FROM parking_challenges WHERE user_id=$1 AND kind<>'verify'",[id]);
   await db.query("DELETE FROM parking_sessions WHERE user_id=$1", [id]);
   await db.query("DELETE FROM parking_resets WHERE user_id=$1", [id]);
 }
@@ -45,7 +47,10 @@ export async function changePassword(user, body) {
     if (current === body.password)
       throw new ServiceError(400, "Choose a different password");
     await replace(db, user.id, encoded);
+    await activity(db,user.id,"Password changed")
   });
+  revoked.emit("check",user.id)
+  await alertUser(user,"Password changed")
 }
 async function replace(db, id, encoded) {
   await db.query("UPDATE parking_users SET password_hash=$2 WHERE id=$1", [
@@ -126,11 +131,12 @@ export async function reset(body, role="CUSTOMER") {
     new ServiceError(400, "This link has expired or was already used");
   if (typeof body?.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token))
     throw invalid();
+  let target;
   const key = digest(body.token);
   await accountTransaction(async (db) => {
     const row = (
       await db.query(
-        `SELECT u.id,u.name,u.email FROM parking_users u
+        `SELECT u.id,u.name,u.email,u.role,u.verified_at FROM parking_users u
       JOIN parking_resets r ON r.user_id=u.id WHERE r.digest=$1 AND r.expires_at>now()
       AND u.status='ACTIVE' AND u.role=$2 FOR UPDATE OF u`,
         [key,role],
@@ -147,5 +153,9 @@ export async function reset(body, role="CUSTOMER") {
     );
     if (!removed.rows.length) throw invalid();
     await replace(db, row.id, encoded);
+    await activity(db,row.id,"Password reset")
+    target=row
   });
+  revoked.emit("check",target.id)
+  await alertUser(target,"Password reset")
 }

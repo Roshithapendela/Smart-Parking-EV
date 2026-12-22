@@ -97,7 +97,7 @@ The public schema stores accounts and durable business records. The parkvolt sch
 
 ![All application tables](diagrams/er-complete.svg)
 
-The following enlargements and dictionary use the PostgreSQL catalog at migration 008. Text identifiers in worker records can outlive changes to a car or charger. They do not imply foreign keys.
+The following enlargements and dictionary use the PostgreSQL catalog at migration 008 plus migration 009. Text identifiers in worker records can outlive changes to a car or charger. They do not imply foreign keys.
 
 | Table | Purpose | Columns | Primary key | Foreign keys |
 |---|---|---|---|---|
@@ -236,7 +236,7 @@ smart-parking-ev/
       routes/         Permissions, validation and HTTP handlers
       services/       Engine bridge, journal, payments and mail
       middleware/     Safe errors
-    database/migrations/  Ordered SQL scripts 001 through 008
+    database/migrations/  Ordered SQL scripts 001 through 009
     scripts/          Build, seed, profile and browser commands
     test/             Node test suites
   dsa-engine/
@@ -564,15 +564,69 @@ A car request includes registration, brand, model, colour, fuel, connector and b
 
 An invalid request can return 400, a missing session 401, forbidden access or origin 403, a missing or concealed record 404 and an overlap, stale pass or ineligible payment 409. Rate limits return 429. Check provider configuration for 502 or 503. After a network failure read the current status before retrying a mutation.
 
+### Security API additions
+
+All paths use the /api prefix. JSON mutations require X-Parking-Request set to 1. Login accepts an optional boolean remember. Administrator login can return HTTP 202 with a short-lived challenge. The client must finish that challenge before entering Operations.
+
+| Method and route | Access and purpose |
+| --- | --- |
+| POST /auth/verify | Submit a single-use token from the email fragment |
+| POST /auth/resend | Limited customer session, subject to cooldown |
+| POST /auth/admin/challenge | Submit challenge and code for staff login |
+| GET /security | Own sessions, activity and security status |
+| POST /security/confirm | Refresh five-minute authorization with password and enrolled factor |
+| POST /security/revoke | Own session ID, others or all in scope |
+| POST /security/mfa/setup | Recently authenticated administrator starts five-minute enrollment |
+| POST /security/mfa/enable | Verify setup code and receive recovery codes once |
+| POST /security/mfa/regenerate | Replace recovery codes after recent authentication |
+| POST /security/mfa/disable | Disable protection after recent authentication |
+| GET /security/audit | Staff search, action, actor, from, to, page and optional csv=1 |
+| GET /security/export | Recently authenticated customer downloads own JSON |
+| POST /security/deletion | Recently authenticated customer submits confirm set to REQUEST |
+
 ## 14. Security and reliability
+
+### Account security and recovery
+
+![Authentication flows for customers and staff](diagrams/flow-auth.svg)
+
+Customers receive limited access at registration. Follow the link and press **Verify email**. The link opens a confirmation page so a mail scanner visiting it cannot consume it by GET. The session can still sign out, recover a password and request another email. Resending replaces the previous link. After confirmation select **Continue**. Sign in again in another browser. Existing customers must confirm their own address. The migration provides no verification evidence. Never deliver to synthetic addresses. Use the isolated fixture suite or isolated demo with reserved identities for demonstrations.
+
+![Customer security and session management](../frontend/screenshots/security/CUSTOMER-1440-light.png)
+
+Open the profile menu and choose **Security and sessions**. Review sign-in times, expiry, activity and browser labels. These labels are estimates. End an unfamiliar session or sign out everywhere. To download your own data or request deletion, confirm your identity if more than five minutes have elapsed. The download contains private information. Keep it in a safe place.
+
+![Mobile account controls](../frontend/screenshots/security/CUSTOMER-390-dark.png)
+
+### Authenticator setup for operations
+
+1. Sign in through the administrator portal. Existing administrators keep password access until enrollment. Open **Security and sessions**. Confirm your password if prompted.
+2. Select **Set up authenticator**. Scan the QR in Google Authenticator, Microsoft Authenticator or another TOTP app. Alternatively type the manual key into your app. Never send a screenshot or save it with a password.
+3. Type the six digits and select **Enable MFA**. Only this confirmation activates MFA. Save the ten recovery codes offline before leaving. Each works once. Enabling or changing protection ends other sessions.
+4. Next time enter the password and one fresh authenticator code. A code changes every 30 seconds. The server permits one step on either side and rejects previously accepted steps. The challenge expires after three minutes. A recovery code can replace the authenticator at login.
+5. If a phone is lost, sign in with a recovery code. Within five minutes, disable protection and re-enroll using the replacement device. Regeneration invalidates earlier recovery codes. If all factors are lost, contact the system owner for supervised identity review. No self-service MFA bypass exists. An email password reset leaves MFA enabled.
+
+![Operations security and audit](../frontend/screenshots/security/ADMIN-1440-dark.png)
+
+![Operations on mobile](../frontend/screenshots/security/ADMIN-390-light.png)
+
+### Configuration and retention
+
+- Keep PARKVOLT_MFA_KEY in the private server environment. Generate 32 random bytes encoded as 64 hexadecimal characters once. Back it up separately from database dumps before enabling MFA. Losing or changing the key makes existing encrypted secrets unreadable. Never put it in the frontend. TOTP secrets use AES-256-GCM with the account ID as associated data. Verification links, session tokens, challenge identifiers and recovery codes use random values stored as SHA-256 digests.
+- VERIFY_MINUTES defaults to 30 with a maximum of 1440. Resend waits 60 seconds and allows four issuances per 15 minutes. Configure APP_ORIGIN, EMAIL_PROVIDER, SMTP_FROM, BREVO_API_KEY and PARKVOLT_EMAIL_ALLOWLIST. Only permitted real addresses can receive verification. Add the intended real customer to the allowlist before onboarding. Security alerts use a 15-minute per-message cooldown and a five-message account limit per window. Failed sends are not queued for retry.
+- Customer sessions last eight hours or 336 hours with Remember me. REMEMBER_HOURS accepts up to 720 hours. Administrator sessions last two or twelve hours. New sign-in rotates the cookie. Accounts retain up to eight customer or three administrator sessions. Activity updates are coalesced for two minutes. Connected streams recheck revocation locally and on a 20-second heartbeat. The security screen displays the latest 60 events. Activity expires from view after 90 days and is purged on subsequent activity.
+- Migration 009 adds verified_at, mfa_secret, last_step and deletion_requested to parking_users and sid, started, seen, device and confirmed to parking_sessions. Historical sessions receive migration-time activity defaults and require fresh confirmation for sensitive actions. New parking_challenges, parking_recovery, parking_activity and parking_audit tables refer to parking_users. Only after approval and verified backup, use PARKVOLT_APPROVE_009=backup-verified for the one remote migration process. Remove the flag afterwards. Never run a reset against live data.
+- Audit rows include the actor, route action, safe resource label, HTTP outcome, timestamp and request ID. An append-only trigger prevents ordinary changes. Database owners can change this protection. The application writes after the response, so a crash or database failure can lose an entry. CSV downloads cover the filtered page of 25.
+- A deletion request records a timestamp only. Proposed policy is manual identity review, settlement of open visits and bills, followed by separately approved anonymization of profile and vehicle identifiers. Retain required financial, visit, audit and journal evidence until retention obligations are reviewed. No automatic erasure, destructive journal edit or fixed legal retention period is assumed.
+
 
 ### Scope and findings
 
-Portal routes select the required role on the server. Login verifies the password and rechecks role, active status and hash while locking the account before inserting a session. The same rate limit buckets apply to both portals. Mismatched accounts receive the same message as invalid credentials. Forgot-password responses do not disclose account existence. The reset query checks the account role before consuming the digest. Administrator recovery requires a permitted recipient in Brevo. No MFA or email verification is included.
+Portal routes select the required role on the server. Login verifies the password and rechecks role, active status and hash while locking the account before inserting a session. The same rate limit buckets apply to both portals. Mismatched accounts receive the same message as invalid credentials. Forgot-password responses do not disclose account existence. The reset query checks the account role before consuming the digest. Administrator recovery requires a permitted recipient in Brevo. Customers require email verification and enrolled administrators must pass MFA.
 
 The review covered the Express and React code, PostgreSQL boundaries, automated integration tests and npm lockfiles. The test runs used synthetic accounts. No live payment endpoint or customer email was used.
 
-- Authentication uses scrypt, random session cookies and server-side digests. Sessions expire after eight hours. Production cookies use the Secure, HttpOnly and SameSite Strict attributes. Set NODE_ENV=production and the exact HTTPS APP_ORIGIN in hosted environments. Login limits apply by IP and account. Confirm the trusted proxy chain before enabling proxy-derived client addresses. Shared proxies can currently share an IP quota.
+- Authentication uses scrypt, random session cookies and server-side digests. Session lifetimes depend on role and Remember me. Production cookies use the Secure, HttpOnly and SameSite Strict attributes. Set NODE_ENV=production and the exact HTTPS APP_ORIGIN in hosted environments. Login limits apply by IP and account. Confirm the trusted proxy chain before enabling proxy-derived client addresses. Shared proxies can currently share an IP quota.
 - The PostgreSQL session query still checks expiry, account status and role on every request. Only successful schema initialization is remembered per pool. Reset tokens expire after 20 minutes, are stored as digests and consumed conditionally. Password changes invalidate sessions.
 - Role and ownership checks run on the server. Tests cover cross-account requests, infrastructure changes, PDF ownership, admin-only reports, customer identity and QR pass replay. Parallel check-in and check-out attempts each admit one scan. QR camera decoding runs locally.
 - Mutations require the application header and reject foreign browser origins. Stripe uses its own raw-body verification before JSON parsing. Checkout accepts test credentials only and verifies signed events, account, amount and currency. Concurrent retries, invalid signatures, refunds and delayed settlement after expiration are covered by fixtures. A redirect grants no payment authority. Configure external webhooks in Milestone 17.
@@ -1270,6 +1324,19 @@ Run in order. Record device, date and browser with each run. Use a separate cust
 | PV-49 | Signed-in test customer | Reload, open #/admin, then sign out | Session persists, forbidden screen, then customer login | ___ | ___ | ___ |
 | PV-50 | Phone and laptop | Toggle password visibility and theme on both screens | Operable controls and visible focus | ___ | ___ | ___ |
 
+### Security walkthrough
+
+Run node backend/scripts/security-smoke.js from the root after building React. Use isolated accounts for manual tests.
+
+| Case | Steps and expected outcome |
+| --- | --- |
+| PV-51 | Register, verify restricted access, resend after one minute and confirm only the latest link works. |
+| PV-52 | Enroll an administrator. Save codes offline. Reusing the last accepted authenticator step must fail. |
+| PV-53 | Sign in with a recovery code once. Replace codes and verify the old set fails. |
+| PV-54 | Sign in twice. Revoke the other session. Its next private request fails and its event stream closes. |
+| PV-55 | Confirm identity after five minutes, export personal JSON and submit a deletion request. History remains intact. |
+| PV-56 | Filter audit rows by administrator, date and action. Download one CSV page. A customer must receive 403. |
+
 ## 18. Troubleshooting
 
 | Symptom | Check and remedy |
@@ -1298,6 +1365,12 @@ No physical charging station is connected. OCPP, the protocol used to communicat
 ### Maintenance record
 
 The cleanup removed 15 empty source placeholders, retired landing rules, unused icon and hook imports, unused browser fixture bindings and diagnostic camera text dumps. The responsive test and accessibility fixes cover the replacement interface. Older topic guides were consolidated here. Benchmark source data, migrations, test fixtures, both custom trees and compatibility routes remain available. Existing dependency audits found no reason to upgrade. No application dependency was removed.
+
+### Milestone 18 verification record
+
+On 22 December 2026, a PostgreSQL 18 archive of public and parkvolt was restored on loopback. All 21 original tables matched by row count and content digest. Migration 009 was rehearsed locally and applied in a transaction on Neon. All original account and application fields were preserved. The ledger advanced to 009 and reconnection found 25 tables. None of the 53 accounts were marked verified or enrolled by this change.
+
+Seven native tests, 26 backend tests and ten browser suites passed. Browser testing included 294 dashboard widths, 196 portal combinations and 56 security settings combinations. Browser tests used generated accounts and a simulated mailbox. Brevo separately reported six delivered test previews to the authorized sender. The previews contained no working links. Actual authenticator enrollment on a physical phone remains a manual check.
 
 ## 20. Conclusion
 

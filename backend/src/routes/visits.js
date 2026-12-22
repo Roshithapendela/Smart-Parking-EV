@@ -104,6 +104,7 @@ visits.post(
         typeof checkout === "boolean",
     );
     const hash = digest(token);
+    req.auditId=checkout?"check-out":"check-in";
     const [pass] = await query(
       "SELECT booking FROM parking_passes WHERE digest=$1 AND checkout=$2",
       [hash, checkout],
@@ -114,6 +115,7 @@ visits.post(
         "Pass is invalid, already used or outside the reservation window",
       );
     if (!pass) throw invalid();
+    req.auditId=pass.booking;
     // The conditional delete and worker command commit together under the journal lock.
     await engine(
       checkout ? "completeBooking" : "checkIn",

@@ -735,6 +735,7 @@ function Dashboard() {
               <b>{user.name}</b>
               <p>{user.email}</p>
               <small>{user.role}</small>
+              {!preview&&<a href="#/security">Security and sessions</a>}
               {!preview && <button onClick={logout}>Log out</button>}
             </section>
           </details>

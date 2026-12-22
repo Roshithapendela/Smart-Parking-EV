@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -49,6 +50,7 @@ test("Stripe test mode, signed events, idempotent settlement, refunds, PDFs and 
     const email = name + "@parkvolt.example",
       password = randomUUID();
     const { id } = await createAccount({ email, password, name }, role);
+  await verifiedFixture();
     const { token } = await login(email, password, "", role);
     const call = async (
       path = "",

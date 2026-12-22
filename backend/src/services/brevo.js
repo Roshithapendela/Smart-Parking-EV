@@ -1,4 +1,6 @@
 const copy = {
+  verify:["Verify your ParkVolt email","Confirm your address","Use this single-use link to finish verification. Ignore this message if you did not register.","Verify email"],
+  security:["ParkVolt security notice","Account security","If you do not recognize this activity, secure your account and review your sessions.","Review security"],
   payment:["ParkVolt test payment confirmed","Payment confirmed","Your test receipt is available in Billing. No real money was collected.","Open billing"],
   refund:["ParkVolt test refund confirmed","Refund confirmed","Stripe confirmed the test refund. No real funds moved.","Open billing"],
   reset: [
@@ -93,13 +95,13 @@ export function render(
   { message = "", token, admin = false, preview = false } = {},
 ) {
   const [subject, title, body, action] = copy[kind];
-  const reset = kind === "reset";
+  const reset = kind === "reset" || kind === "verify";
   if (reset && !preview && !/^[a-f0-9]{64}$/.test(token || ""))
     throw Error("Missing reset token");
-  const link = origin + (reset ? (admin ? "/#/admin/reset/" : "/#/reset/") + token : (["refund","payment"].includes(kind)?"/#/billing":"/#/customer"));
+  const link = origin + (reset ? (kind==="verify" ? "/#/verify/" : admin ? "/#/admin/reset/" : "/#/reset/") + token : kind==="security"?"/#/security": (["refund","payment"].includes(kind)?"/#/billing":"/#/customer"));
   const label = preview
     ? "TEST PREVIEW • No action required"
-    : reset
+    : reset || kind==="security"
       ? "ACCOUNT SECURITY"
       : ["refund","payment"].includes(kind)?"TEST BILLING":kind === "confirmed" || kind === "upcoming"
         ? "PARKING"

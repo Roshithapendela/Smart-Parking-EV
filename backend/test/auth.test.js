@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {randomBytes} from "node:crypto";
@@ -35,6 +36,7 @@ test("account lifecycle, role boundaries and private record ownership",async t=>
   await post("auth/register",409,{...alice,email:alice.email.toUpperCase()});
   await post("auth/register",201,bob);
   await createAccount(operator,"ADMIN");
+  await verifiedFixture();
   await post("auth/login",401,{...alice,password:randomBytes(16).toString("hex")});
   const a=await signIn(alice),b=await signIn(bob),admin=await signIn(operator);
   assert.equal((await call("auth/me",200,{cookie:a})).data.user.id,user.id);

@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -22,6 +23,7 @@ try {
     password: randomUUID(),
   };
   const driver = await createAccount(login);
+  await verifiedFixture();
   browser = await chromium.launch(
     process.env.BROWSER_PATH
       ? { executablePath: process.env.BROWSER_PATH }

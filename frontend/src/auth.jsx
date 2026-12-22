@@ -1,3 +1,4 @@
+import {Verify,Security,Challenge} from "./security.jsx";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Brand, Theme, Landing } from "./ui.jsx";
 import "./styles/portals.css";
@@ -73,12 +74,14 @@ export function Access({ children }) {
   const [error,fail]=useState("");
   const [notice,say]=useState("");
   const [path,setPath]=useState(location.hash.slice(1)||"/");
+  const signingOut=useRef(false);
   const [expiredAdmin,remember]=useState(false);
   const admin=path==="/admin"||path.startsWith("/admin/");
   const reset=/^\/(?:admin\/)?reset\//.test(path);
   const forgot=path==="/forgot"||path==="/admin/forgot";
   const register=path==="/register";
-  const dashboard=path==="/admin"||path==="/customer"||path==="/billing";
+  const verification=path.startsWith("/verify/");
+  const dashboard=path==="/security"||path==="/admin"||path==="/customer"||path==="/billing";
   function replace(next){
     history.replaceState(null,"","#"+next);
     setPath(next);
@@ -98,6 +101,7 @@ export function Access({ children }) {
   useEffect(()=>{
     if(!user)return;
     function denied(event){
+      if(signingOut.current)return;
       if(event.detail===401){
         remember(user.role==="ADMIN");
         setUser(null);
@@ -109,17 +113,20 @@ export function Access({ children }) {
   },[user]);
   useEffect(()=>{
     if(checking)return;
-    if(user&&!reset&&!dashboard&&path!=="/forbidden"&&!preview)replace(home(user));
+    if(user&&!verification&&!forgot&&!reset&&!dashboard&&path!=="/forbidden"&&!preview)replace(home(user));
     if(path==="/how")document.getElementById("how")?.scrollIntoView();
     else window.scrollTo(0,0);
-  },[path,checking,user,reset,dashboard]);
+  },[path,checking,user,reset,forgot,verification,dashboard]);
 
   async function logout(){
+    signingOut.current=true;
     try{await api("auth/logout",{})}
-    catch(e){if(e.status!==401){fail("Could not sign out. Please try again.");return}}
+    catch(e){if(e.status!==401){signingOut.current=false;fail("Could not sign out. Please try again.");return}}
     fail("");say("");setUser(null);replace(signIn(user.role==="ADMIN"));
   }
   if(checking)return <main className="portalGate" role="status">Checking session…</main>;
+  if(verification||user?.role==="CUSTOMER"&&!user.verified_at&&!user.demo&&!preview&&!reset&&!forgot)
+    return <Verify value={verification?path.split("/").at(-1):null} user={user} sent={user?.sent} logout={logout} done={()=>location.reload()}/>
   const blocked=path==="/forbidden"||(user&&["/admin","/customer"].includes(path)&&path!==home(user));
   if(blocked||(!user&&(dashboard||path==="/unauthorized"))){
     return <main className="portalGate"><Brand/><ShieldCheck size={36}/>
@@ -129,19 +136,20 @@ export function Access({ children }) {
     </main>;
   }
   if(!user&&["/","/how"].includes(path))return <Landing/>;
-  if(!user||reset)return <Portal key={path} {...{admin,forgot,register,reset,path,notice,error}}
-    signedIn={account=>{fail("");say("");setUser(account);replace(home(account))}}
+  if(!user||reset||forgot)return <Portal key={path} {...{admin,forgot,register,reset,path,notice,error}}
+    signedIn={account=>{signingOut.current=false;fail("");say("");setUser(account);replace(home(account))}}
     updated={async()=>{
       // Reset revokes sessions for the target. Do not leave another account open.
       if(user)await api("auth/logout",{}).catch(e=>{if(e.status!==401)throw e});
       setUser(null);fail("");say("Password updated. Sign in again.");replace(signIn(admin));
     }}/>;
   return <Auth.Provider value={{user,logout,setUser}}>
-    {error&&<p role="alert">{error}</p>}{children}
+    {error&&<p role="alert">{error}</p>}{path==="/security"?<Security/>:children}
   </Auth.Provider>;
 }
 
 function Portal({admin,forgot,register,reset,path,notice,error,signedIn,updated}){
+  const [challenge,ask]=useState("");
   const [visible,reveal]=useState(false);
   const [busy,wait]=useState(false);
   const [message,report]=useState(error);
@@ -163,7 +171,7 @@ function Portal({admin,forgot,register,reset,path,notice,error,signedIn,updated}
   async function submit(e){
     e.preventDefault();
     if(busy)return;
-    const {email,name,confirmation}=Object.fromEntries(new FormData(e.currentTarget));
+    const {email,name,confirmation,remember}=Object.fromEntries(new FormData(e.currentTarget));
     report("");say("");
     if(register&&!name.trim())return report("Enter your name.");
     if(creating&&password.length<15)return report("Use at least 15 characters.");
@@ -178,9 +186,11 @@ function Portal({admin,forgot,register,reset,path,notice,error,signedIn,updated}
         await api(prefix+"reset",{token:path.split("/").at(-1),password});
         if(current.current)await updated();
       }else{
-        if(register)await api("auth/register",{name:name.trim(),email,password});
+        const sent=register?(await api("auth/register",{name:name.trim(),email,password})).sent:undefined;
         if(!current.current)return;
-        const {user}=await api(prefix+"login",{email,password});
+        const {user,challenge}=await api(prefix+"login",{email,password,remember:!!remember});
+        if(challenge){setPassword("");ask(challenge);return}
+        user.sent=sent;
         if(current.current)signedIn(user);
         else location.reload();
       }
@@ -188,6 +198,7 @@ function Portal({admin,forgot,register,reset,path,notice,error,signedIn,updated}
       report(e.status===401?"Invalid email or password.":e.status===409&&register?"This email is already registered. Sign in or recover your password.":e.status?e.message:"Could not reach ParkVolt. Please try again.");
     }finally{wait(false)}
   }
+  if(challenge)return <Challenge challenge={challenge} done={signedIn} cancel={()=>ask("")}/>;
   return <main className={"portal"+(admin?" ops":"")}>
     <div className="portalFrame">
       <header><Brand/>{admin&&<strong>Operations</strong>}<Theme/></header>
@@ -221,6 +232,7 @@ function Portal({admin,forgot,register,reset,path,notice,error,signedIn,updated}
             </small>
             <label>Confirm password<input name="confirmation" type="password" autoComplete="new-password" required maxLength={256} placeholder="Repeat your password"/></label>
           </>}
+          {login&&!preview&&<label className="remember"><input type="checkbox" name="remember"/>Remember me</label>}
           {login&&!preview&&<a className="lost" href={admin?"#/admin/forgot":"#/forgot"}>Forgot password?</a>}
           {message&&<p role="alert">{message}</p>}
           {info&&<p role="status">{info}</p>}

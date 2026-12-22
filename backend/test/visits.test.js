@@ -1,3 +1,4 @@
+import {verifiedFixture} from "../scripts/verified-fixture.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -29,6 +30,7 @@ test("visit calendar, conflicts, pass ownership, replay, restart and car locatio
     const email = name + "@example.test",
       password = randomUUID();
     await createAccount({ name, email, password }, role);
+  await verifiedFixture();
     const { token } = await login(email, password, "", role);
     return async (path, body, status = 200, method = body ? "POST" : "GET") => {
       const r = await fetch(
